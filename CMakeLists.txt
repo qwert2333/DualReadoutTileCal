@@ -16,10 +16,12 @@ include_directories(${PROJECT_SOURCE_DIR}/include) # needed to let compiler know
 file(GLOB sources ${PROJECT_SOURCE_DIR}/src/*.cc)
 file(GLOB headers ${PROJECT_SOURCE_DIR}/include/*.hh)
 file(GLOB macros  ${PROJECT_SOURCE_DIR}/macro)
+file(GLOB run_macros ${PROJECT_SOURCE_DIR}/run)
 file(GLOB jupyter_analysises ${PROJECT_SOURCE_DIR}/jupyter_analysis)
 file(GLOB meshes ${PROJECT_SOURCE_DIR}/stl_files)
 
 file(COPY ${macros} DESTINATION ${PROJECT_BINARY_DIR})
+file(COPY ${run_macros} DESTINATION ${PROJECT_BINARY_DIR})
 file(COPY ${jupyter_analysises} DESTINATION ${PROJECT_BINARY_DIR})
 file(COPY ${meshes} DESTINATION ${PROJECT_BINARY_DIR})
 

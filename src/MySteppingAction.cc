@@ -34,6 +34,9 @@
 #include "globals.hh"
 
 #include "G4Track.hh"
+#include "G4ParticleDefinition.hh"
+#include "G4VPhysicalVolume.hh"
+#include "G4LogicalVolume.hh"
 #include "G4SystemOfUnits.hh"
 
 #include "G4RunManager.hh"
@@ -41,6 +44,18 @@
 
 #include <vector>
 #include <string>
+
+namespace {
+
+G4bool IsStepInLogicalVolume(const G4Step* step, const G4String& logicalName)
+{
+        if (!step || !step->GetPreStepPoint()) return false;
+        auto* volume = step->GetPreStepPoint()->GetPhysicalVolume();
+        return volume && volume->GetLogicalVolume() &&
+               volume->GetLogicalVolume()->GetName() == logicalName;
+}
+
+}
 
 
 
@@ -85,6 +100,16 @@ void MySteppingAction::UserSteppingAction(const G4Step* step)
         G4double edep = stepEnergyDeposit;
         G4double nonIonizingEnergyDeposit  = step->GetNonIonizingEnergyDeposit() /MeV ;
 
+        fEventAction->IsEMComponentTrack(aTrack);
+        if (particleName != "opticalphoton") {
+                if (IsStepInLogicalVolume(step, "ScintillatingLayerLogical")) {
+                        fEventAction->AddScintTruthEdep(aTrack, stepEnergyDeposit);
+                }
+                else if (IsStepInLogicalVolume(step, "CherenkovLayerLogical")) {
+                        fEventAction->AddCherenkovTruthEdep(aTrack, stepEnergyDeposit);
+                }
+        }
+
         G4double stepLength         = step->GetStepLength()         /mm;
         G4double dEdx               = stepEnergyDeposit / stepLength;
 
@@ -125,10 +150,20 @@ void MySteppingAction::UserSteppingAction(const G4Step* step)
 
 
                 if ( CreatorprocessName == "Cerenkov") {
-                        fEventAction -> increment_counter_Cerenkov() ;
+                        if (IsStepInLogicalVolume(step, "ScintillatingLayerLogical")) {
+                                fEventAction->increment_counter_Cerenkov_ScintLayer();
+                        }
+                        else if (IsStepInLogicalVolume(step, "CherenkovLayerLogical")) {
+                                fEventAction->increment_counter_Cerenkov_CherenkovLayer();
+                        }
                 }
                 else {
-                        fEventAction -> increment_counter_Scintillation() ;
+                        if (IsStepInLogicalVolume(step, "ScintillatingLayerLogical")) {
+                                fEventAction->increment_counter_Scintillation_ScintLayer();
+                        }
+                        else if (IsStepInLogicalVolume(step, "CherenkovLayerLogical")) {
+                                fEventAction->increment_counter_Scintillation_CherenkovLayer();
+                        }
                 }
 
 
@@ -146,8 +181,10 @@ void MySteppingAction::UserSteppingAction(const G4Step* step)
 
         }
 
-        int counter_Cerenkov = fEventAction ->get_counter_Cerenkov() ;
-        int counter_Scintillation = fEventAction ->get_counter_Scintillation() ;
+        int counter_Cerenkov_ScintLayer = fEventAction->get_counter_Cerenkov_ScintLayer();
+        int counter_Scintillation_ScintLayer = fEventAction->get_counter_Scintillation_ScintLayer();
+        int counter_Cerenkov_CherenkovLayer = fEventAction->get_counter_Cerenkov_CherenkovLayer();
+        int counter_Scintillation_CherenkovLayer = fEventAction->get_counter_Scintillation_CherenkovLayer();
 
 
 
@@ -167,6 +204,7 @@ void MySteppingAction::UserSteppingAction(const G4Step* step)
         G4String leadingSecName="None";
         for (int isec=0; isec < nSecondaries; isec++) {
                 const G4Track* atrack = secondaries -> at(isec);
+                fEventAction->RegisterSecondaryTrack(aTrack, atrack);
                 G4double esec = atrack -> GetTotalEnergy() / MeV;
                 EnergySecondaries += esec ;
                 if (esec > EleadingSec) {
@@ -232,8 +270,10 @@ void MySteppingAction::UserSteppingAction(const G4Step* step)
                 man5->FillNtupleIColumn( ntupleID, idx, parentID);  idx ++;
                 man5->FillNtupleIColumn( ntupleID, idx, nSecondaries);     idx ++;
                 man5->FillNtupleDColumn( ntupleID, idx, EnergySecondaries);     idx ++;
-                man5->FillNtupleIColumn( ntupleID, idx, counter_Cerenkov); idx ++;
-                man5->FillNtupleIColumn( ntupleID, idx, counter_Scintillation);  idx ++;
+                man5->FillNtupleIColumn( ntupleID, idx, counter_Cerenkov_ScintLayer); idx ++;
+                man5->FillNtupleIColumn( ntupleID, idx, counter_Scintillation_ScintLayer); idx ++;
+                man5->FillNtupleIColumn( ntupleID, idx, counter_Cerenkov_CherenkovLayer); idx ++;
+                man5->FillNtupleIColumn( ntupleID, idx, counter_Scintillation_CherenkovLayer); idx ++;
                 man5->FillNtupleSColumn( ntupleID, idx, preVol);     idx ++;
                 man5->FillNtupleSColumn( ntupleID, idx, postVol);     idx ++;
 
@@ -257,4 +297,3 @@ void MySteppingAction::UserSteppingAction(const G4Step* step)
 }
 
 //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
-

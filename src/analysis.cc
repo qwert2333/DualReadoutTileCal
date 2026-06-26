@@ -27,14 +27,23 @@ MyRunAction::MyRunAction()
     man2->CreateNtupleDColumn("MCtruth_pos_y");
     man2->CreateNtupleDColumn("MCtruth_pos_z");
 
-    man2->CreateNtupleDColumn("EdepCrystal");
-    man2->CreateNtupleDColumn("EdepFiberCore");
-    man2->CreateNtupleDColumn("EdepFiberClad");
-    man2->CreateNtupleDColumn("EdepCarbonFrame");
+    man2->CreateNtupleDColumn("EdepScintLayer");
+    man2->CreateNtupleDColumn("EdepCherenkovLayer");
+    man2->CreateNtupleDColumn("EdepAbsorberLayer");
     man2->CreateNtupleIColumn("Nph_Cherenkov");
     man2->CreateNtupleIColumn("Nph_Scintillation");
-    man2->CreateNtupleIColumn("counter_Cerenkov");
-    man2->CreateNtupleIColumn("counter_Scintillation");
+    man2->CreateNtupleIColumn("counter_Cerenkov_ScintLayer");
+    man2->CreateNtupleIColumn("counter_Scintillation_ScintLayer");
+    man2->CreateNtupleIColumn("counter_Cerenkov_CherenkovLayer");
+    man2->CreateNtupleIColumn("counter_Scintillation_CherenkovLayer");
+    man2->CreateNtupleDColumn("truthEdepScintTotal");
+    man2->CreateNtupleDColumn("truthEdepScintEM");
+    man2->CreateNtupleDColumn("truthEdepScintNonEM");
+    man2->CreateNtupleDColumn("truthFemScint");
+    man2->CreateNtupleDColumn("truthEdepCherenkovTotal");
+    man2->CreateNtupleDColumn("truthEdepCherenkovEM");
+    man2->CreateNtupleDColumn("truthEdepCherenkovNonEM");
+    man2->CreateNtupleDColumn("truthFemCherenkov");
     man2->CreateNtupleDColumn("Edep_Layer", Edep_Layer);
     man2->CreateNtupleIColumn("Nph_Cherenkov_Layer", Nph_Cherenkov_Layer);
     man2->CreateNtupleIColumn("Nph_Scint_Layer", Nph_Scint_Layer);
@@ -74,8 +83,10 @@ MyRunAction::MyRunAction()
     man2->CreateNtupleIColumn("parentID");
     man2->CreateNtupleIColumn("nSecondaries") ;
     man2->CreateNtupleDColumn("EnergySecondaries");
-    man2->CreateNtupleIColumn("counter_Cerenkov");
-    man2->CreateNtupleIColumn("counter_Scintillation");
+	    man2->CreateNtupleIColumn("counter_Cerenkov_ScintLayer");
+	    man2->CreateNtupleIColumn("counter_Scintillation_ScintLayer");
+	    man2->CreateNtupleIColumn("counter_Cerenkov_CherenkovLayer");
+	    man2->CreateNtupleIColumn("counter_Scintillation_CherenkovLayer");
     man2->CreateNtupleSColumn("preVol");
     man2->CreateNtupleSColumn("postVol");
     man2->CreateNtupleDColumn("xvtx");
@@ -112,14 +123,23 @@ MyRunAction::MyRunAction(MyPrimaryGenerator *PG): fPrimaryGen(PG)
     man2->CreateNtupleDColumn("MCtruth_pos_y");
     man2->CreateNtupleDColumn("MCtruth_pos_z");
 
-    man2->CreateNtupleDColumn("EdepCrystal");
-    man2->CreateNtupleDColumn("EdepFiberCore");
-    man2->CreateNtupleDColumn("EdepFiberClad");
-    man2->CreateNtupleDColumn("EdepCarbonFrame");
+    man2->CreateNtupleDColumn("EdepScintLayer");
+    man2->CreateNtupleDColumn("EdepCherenkovLayer");
+    man2->CreateNtupleDColumn("EdepAbsorberLayer");
     man2->CreateNtupleIColumn("Nph_Cherenkov");
     man2->CreateNtupleIColumn("Nph_Scintillation");
-    man2->CreateNtupleIColumn("counter_Cerenkov");
-    man2->CreateNtupleIColumn("counter_Scintillation");
+    man2->CreateNtupleIColumn("counter_Cerenkov_ScintLayer");
+    man2->CreateNtupleIColumn("counter_Scintillation_ScintLayer");
+    man2->CreateNtupleIColumn("counter_Cerenkov_CherenkovLayer");
+    man2->CreateNtupleIColumn("counter_Scintillation_CherenkovLayer");
+    man2->CreateNtupleDColumn("truthEdepScintTotal");
+    man2->CreateNtupleDColumn("truthEdepScintEM");
+    man2->CreateNtupleDColumn("truthEdepScintNonEM");
+    man2->CreateNtupleDColumn("truthFemScint");
+    man2->CreateNtupleDColumn("truthEdepCherenkovTotal");
+    man2->CreateNtupleDColumn("truthEdepCherenkovEM");
+    man2->CreateNtupleDColumn("truthEdepCherenkovNonEM");
+    man2->CreateNtupleDColumn("truthFemCherenkov");
     man2->CreateNtupleDColumn("Edep_Layer", Edep_Layer);
     man2->CreateNtupleIColumn("Nph_Cherenkov_Layer", Nph_Cherenkov_Layer);
     man2->CreateNtupleIColumn("Nph_Scint_Layer", Nph_Scint_Layer);
@@ -157,8 +177,10 @@ MyRunAction::MyRunAction(MyPrimaryGenerator *PG): fPrimaryGen(PG)
     man2->CreateNtupleIColumn("parentID");
     man2->CreateNtupleIColumn("nSecondaries") ;
     man2->CreateNtupleDColumn("EnergySecondaries");
-    man2->CreateNtupleIColumn("counter_Cerenkov");
-    man2->CreateNtupleIColumn("counter_Scintillation");
+	    man2->CreateNtupleIColumn("counter_Cerenkov_ScintLayer");
+	    man2->CreateNtupleIColumn("counter_Scintillation_ScintLayer");
+	    man2->CreateNtupleIColumn("counter_Cerenkov_CherenkovLayer");
+	    man2->CreateNtupleIColumn("counter_Scintillation_CherenkovLayer");
     man2->CreateNtupleSColumn("preVol");
     man2->CreateNtupleSColumn("postVol");
     man2->CreateNtupleDColumn("xvtx");
@@ -198,8 +220,12 @@ void MyRunAction::BeginOfRunAction(const G4Run* run)
 
     //Create the output Ntuple file
 
-    G4String OutFileName = "GrainitaCalo"; 
-    OutFileName += "_Pitch" + std::to_string((int)det->GetPitchSize()) + "mm_fiber" + std::to_string(det->GetFiberNum());
+    G4String OutFileName = "DualReadoutTileCalo"; 
+    OutFileName += "_Voxel" + std::to_string((int)(det->GetVoxelSizeX()/mm)) + "x"
+                + std::to_string((int)(det->GetVoxelSizeY()/mm)) + "mm";
+    OutFileName += "_N" + std::to_string(det->GetVoxelNumX()) + "x"
+                + std::to_string(det->GetVoxelNumY()) + "x"
+                + std::to_string(det->GetVoxelNumZ());
     if(fPrimaryGen){
       OutFileName += "_" + fPrimaryGen->GetParticleGun()->GetParticleDefinition()->GetParticleName();
       OutFileName += "_" + G4String(G4BestUnit(fPrimaryGen->GetParticleGun()->GetCurrentSource()->GetEneDist()->GetMonoEnergy(), "Energy"));
@@ -254,10 +280,9 @@ void MyRunAction::ResetEventData()
   MCtruth_pos_y = 0;
   MCtruth_pos_z = 0;
 
-  EdepCrystal = 0.;
-  EdepFiberCore = 0.;
-  EdepFiberClad = 0.;
-  EdepCarbonFrame = 0.;
+  EdepScintLayer = 0.;
+  EdepCherenkovLayer = 0.;
+  EdepAbsorberLayer = 0.;
   Nph_Cherenkov = 0;
   Nph_Scint = 0;
 
@@ -274,4 +299,3 @@ void MyRunAction::ResetEventData()
   stepEn.clear();
 
 }
-

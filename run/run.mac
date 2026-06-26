@@ -1,0 +1,35 @@
+/random/setSeeds 2077 1010
+
+/run/numberOfThreads 5
+
+/run/setCut 0.1 mm
+
+/run/verbose 1
+/event/verbose 0
+/tracking/verbose 0
+
+# Detector construction
+/detector/ModuleSize 3 cm
+/detector/ScintLayerThickness 5 mm
+/detector/CherenkovLayerThickness 5 mm
+/detector/CherenkovMaterial Sapphire
+/detector/AbsorberLayerThickness 20 mm
+/detector/VoxelNumX 40
+/detector/VoxelNumY 40
+/detector/ZSegNum 40
+
+/run/initialize
+
+# Set particle gun
+/gps/particle e-
+/gps/energy 10 GeV
+/gps/direction 0 0 1
+/gps/pos/type Plane
+/gps/pos/shape Square
+/gps/pos/centre 0 0 -50 cm
+/gps/pos/halfx 0. cm
+/gps/pos/halfy 0. cm
+
+
+# Run event number
+/run/beamOn 1000

@@ -20,6 +20,8 @@
 #include "G4SystemOfUnits.hh" // 
 #include <string.h>  // 
 #include <math.h>    // G4math.h doesn't exist.
+#include <fstream>
+#include <string>
 //using namespace std; // not recommended
 
 // Local parameters. 
@@ -60,6 +62,37 @@ std::string eventVerbosity  = "/event/verbose 1";
 std::string trackVerbosity  = "/tracking/verbose 1";
 std::string stepVerbosity   = "/stepping/verbose 1";
 */
+
+namespace {
+std::string dirname(const std::string& path)
+{
+    const auto pos = path.find_last_of("/\\");
+    if (pos == std::string::npos) return ".";
+    return path.substr(0, pos);
+}
+
+bool fileExists(const std::string& path)
+{
+    std::ifstream file(path);
+    return file.good();
+}
+
+std::string FindVisMacro(const char* executablePath)
+{
+    const std::string exeDir = dirname(executablePath);
+    const std::string candidates[] = {
+        "macro/vis.mac",
+        exeDir + "/../macro/vis.mac",
+        exeDir + "/macro/vis.mac",
+        exeDir + "/../build/macro/vis.mac"
+    };
+
+    for (const auto& candidate : candidates) {
+        if (fileExists(candidate)) return candidate;
+    }
+    return "macro/vis.mac";
+}
+}
 
 
 
@@ -117,18 +150,21 @@ int main(int argc, char** argv)
 
 
     if (visualization == true){
-        std::cout << " before ApplyCommand  macro/vis.mac" << std::endl;
-        UImanager->ApplyCommand("/control/execute macro/vis.mac");
-        std::cout << " after ApplyCommand  macro/vis.mac" << std::endl;
+        const std::string visMacro = FindVisMacro(argv[0]);
+        std::cout << " before ApplyCommand  " << visMacro << std::endl;
+        UImanager->ApplyCommand("/control/execute " + visMacro);
+        std::cout << " after ApplyCommand  " << visMacro << std::endl;
     }
 
 
-        UImanager->ApplyCommand("/gun/particle " + particleType);
-        UImanager->ApplyCommand("/gun/energy " + std::to_string(kineticEnergy) + " GeV");
-        //UImanager->ApplyCommand("/gun/position 0 0 -100 cm");
-        UImanager->ApplyCommand("/gun/direction 0 0 1");
+        UImanager->ApplyCommand("/gps/particle " + particleType);
+        UImanager->ApplyCommand("/gps/ene/type Mono");
+        UImanager->ApplyCommand("/gps/ene/mono " + std::to_string(kineticEnergy) + " GeV");
+        UImanager->ApplyCommand("/gps/pos/type Point");
+        UImanager->ApplyCommand("/gps/pos/centre 0 0 -50 cm");
+        UImanager->ApplyCommand("/gps/direction 0 0 1");
 
-        std::cout << " ==== ENERGY " <<  "/gun/energy " + std::to_string(kineticEnergy) + " GeV" << std::endl;
+        std::cout << " ==== ENERGY " <<  "/gps/ene/mono " + std::to_string(kineticEnergy) + " GeV" << std::endl;
 
  
         //UImanager->ApplyCommand("/process/optical/setTrackSecondariesFirst Cerenkov" ) ;

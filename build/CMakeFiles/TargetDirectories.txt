@@ -1,4 +1,0 @@
-/Users/fangyi/WorkingArea/DualReadoutTileCal/build/CMakeFiles/main.dir
-/Users/fangyi/WorkingArea/DualReadoutTileCal/build/CMakeFiles/Simulation.dir
-/Users/fangyi/WorkingArea/DualReadoutTileCal/build/CMakeFiles/edit_cache.dir
-/Users/fangyi/WorkingArea/DualReadoutTileCal/build/CMakeFiles/rebuild_cache.dir

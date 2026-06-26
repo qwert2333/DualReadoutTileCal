@@ -35,17 +35,21 @@ int main(int argc, char** argv) {
 
     G4UImanager* UImanager = G4UImanager::GetUIpointer();
 
-    G4String macroFile = "run.mac";
-    if (argc >= 2) macroFile = argv[1];
+    G4String macroFile = "run/run.mac";
+    bool visualization = false;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "-vis") {
+            visualization = true;
+        } else {
+            macroFile = arg;
+        }
+    }
 
     // Execute run command
     UImanager->ApplyCommand("/control/execute " + macroFile);
 
     // Visualization option
-    bool visualization = false;
-    for (int i = 1; i < argc; ++i) {
-        if (std::string(argv[i]) == "-vis") visualization = true;
-    }
     if (visualization) {
         G4UIExecutive* ui = new G4UIExecutive(argc, argv);
         G4VisManager* visManager = new G4VisExecutive();
@@ -58,5 +62,4 @@ int main(int argc, char** argv) {
     delete runManager;
     return 0;
 }
-
 

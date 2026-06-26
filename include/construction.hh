@@ -29,34 +29,33 @@ public:
 
     //void SetTargetMaterial(G4String materialName); // ✅ Allows dynamic material selection
 
-    G4Material* MakeZnWO4() ;
-    G4Material* MakeBGO() ;
-    G4Material* MakeFastFloat();
-    G4Material* MakeMixture();
+    G4Material* MakePbF2() ;
+    G4Material* MakeSapphire();
+    G4Material* MakeQuartz();
+    G4Material* MakeScintillator();
 
-    void DefineMaterials();
+    void DefineMaterials(G4GenericMessenger* fMessenger);
     void DefineDim(G4GenericMessenger* fMessenger);
-    void SetCMOSPosition(G4ThreeVector position);
 
-    void SetRingPosition( G4double position );
-    void SetModuleSize( G4double size ) { xtal_x = size; xtal_y = size; }
-    void SetModuleDepth( G4double depth ) { xtal_half_length = depth/2.; }
-    void SetBoxNum( G4int num ) { nbox_x = num; nbox_y = num; }
-    void SetFiberNum( G4int num ) { nfiber_x = num; nfiber_y = num; }
-    void SetZSeg( G4int num ) { nseg_z = num; }
-    void SetResponseX0( G4double x0 ) { response_x0 = x0; }
-    void SetAttLength( G4double length ) { att_length = length; }
-    void SetResponseSlope( G4double slope ) { response_slope = slope; }
-    void SetResponseIntercept( G4double intercept ) { response_intercept = intercept; }
-    void SetReflectCoeff( G4double coeff ) { reflect_coeff = coeff; }
+    void SetModuleSize( G4double size ) { voxel_size_x = size; voxel_size_y = size; }
+    void SetVoxelSizeX( G4double size ) { voxel_size_x = size; }
+    void SetVoxelSizeY( G4double size ) { voxel_size_y = size; }
+    void SetScintLayerThickness( G4double thickness ) { scint_layer_thick = thickness; }
+    void SetCherenkovLayerThickness( G4double thickness ) { cherenkov_layer_thick = thickness; }
+    void SetAbsorberLayerThickness( G4double thickness ) { absorber_layer_thick = thickness; }
+    void SetVoxelNumX( G4int num ) { nvoxel_x = num; }
+    void SetVoxelNumY( G4int num ) { nvoxel_y = num; }
+    void SetZSeg( G4int num ) { nvoxel_z = num; }
+    void SetCherenkovMaterial( G4String materialName );
 
-    G4double GetPitchSize() const { return 2.*(xtal_x/nbox_x - carbonframe_thick)/nfiber_x; }
-    G4int GetFiberNum() const {return nfiber_x; }
-    G4double GetResponseX0() const { return response_x0; }
-    G4double GetAttLength() const { return att_length; }
-    G4double GetResponseSlope() const { return response_slope; }
-    G4double GetResponseIntercept() const { return response_intercept; }
-    G4double GetReflectCoeff() const { return reflect_coeff; }
+    G4double GetPitchSize() const { return voxel_size_x; }
+    G4int GetFiberNum() const {return nvoxel_x; }
+    G4int GetVoxelNumX() const { return nvoxel_x; }
+    G4int GetVoxelNumY() const { return nvoxel_y; }
+    G4int GetVoxelNumZ() const { return nvoxel_z; }
+    G4double GetVoxelSizeX() const { return voxel_size_x; }
+    G4double GetVoxelSizeY() const { return voxel_size_y; }
+    G4double GetVoxelDepth() const { return scint_layer_thick + cherenkov_layer_thick + absorber_layer_thick; }
 
 private:
     //std::string targetMaterial;  // Holds the selected material
@@ -66,84 +65,38 @@ private:
     //G4ThreeVector fCMOSPosition;
     //G4double gpositionRing ;
     //void DefineCommands();
+    G4NistManager* nist;
 
     //Dimensions
     G4double worldSize;
 
-    G4double xtal_x, xtal_y, xtal_half_length;
-    G4int nbox_x, nbox_y;
+    G4double voxel_size_x, voxel_size_y;
+    G4double scint_layer_thick, cherenkov_layer_thick, absorber_layer_thick;
+    G4int nvoxel_x, nvoxel_y, nvoxel_z;
 
-    G4int nfiber_x, nfiber_y, nseg_z;
-    G4double fiber_Radius, fiber_lendth;
-    G4double claddingL1_thick;
-    G4double claddingL2_thick;
-
-    G4double carbonframe_thick;
-
-    G4double pmtRadius;
-    G4double pmtThickness;
-
-    G4double response_x0;
-    G4double att_length;
-    G4double response_slope;
-    G4double response_intercept;
-    G4double reflect_coeff;
+    G4String cherenkov_material_name;
 
     G4Box       *solidWorld;
     //G4Tubs    *solidSwYMCPsurface;
     //G4Box	*solidCMOSDetector;  
 
     G4LogicalVolume   *logicWorld;
-    G4LogicalVolume   *logicBox;
-    G4LogicalVolume   *logicCrystal;
-    G4LogicalVolume   *logicCore;
-    G4LogicalVolume   *logicCladL1;
-    G4LogicalVolume   *logicCladL2;
-    G4LogicalVolume   *logicFrame;
-    G4LogicalVolume   *logicPMT;
+    G4LogicalVolume   *logicScintLayer;
+    G4LogicalVolume   *logicCherenkovLayer;
+    G4LogicalVolume   *logicAbsorberLayer;
 
 
     G4VPhysicalVolume  *physWorld;
-    G4VPhysicalVolume  *physBox;
-    //G4VPhysicalVolume  **physCrystal;
-    G4VPhysicalVolume  **physFiberCladL1;
-    G4VPhysicalVolume  **physFiberCladL2;
-    G4VPhysicalVolume  **physFiberCore;
-    G4VPhysicalVolume  *physFrame;
-    G4VPhysicalVolume  *physPMT;
-
-    //G4VPhysicalVolume    *physSensor1 ;
-    //G4VPhysicalVolume    *physSensor2 ;
-    //G4VPhysicalVolume    *physSensor3 ;
-    //G4VPhysicalVolume    *physSensor4 ;
-    //G4VPhysicalVolume    *physSensor5 ;
-    //G4VPhysicalVolume    *physSensor6 ;
-    //G4VPhysicalVolume    *physSensor7 ;
-    //G4VPhysicalVolume    *physSensor8 ;
-    //G4VPhysicalVolume    *physSensor9 ;
-    //G4VPhysicalVolume    *physSensor10 ;
-
     
-
-    G4Material *matWorld ;   //  , *matMCPsurface, *matMCP;
-    G4Material *matVacuum;  // ✅ Add this to class member variables
-    //G4Material *matCMOSDetector;  // ✅ Add this to class member variables
-    //G4Material *matSUS;  // ✅ Add this to class member variables
+    G4Material *matWorld ;
+    G4Material *matVacuum;
 
     G4Material *ZnWO4 ;
-    G4Material *matCrystal ;
-    
-        // Vacuum tube/flange solids
-
-//    G4Sphere *solidScoringTracker;
-//    G4LogicalVolume *logicScoringTracker;
-//    G4VPhysicalVolume *physScoringTracker;
-
+    G4Material *matScintLayer;
+    G4Material *matCherenkovLayer;
+    G4Material *matAbsorberLayer;
 
     virtual void ConstructSDandField();
-//    void CreateCommands();  // ✅ Function to create UI commands
-
-
 
 };
 

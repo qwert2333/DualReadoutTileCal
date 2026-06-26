@@ -49,10 +49,9 @@ private:
     G4double MCtruth_pos_x;
     G4double MCtruth_pos_y;
     G4double MCtruth_pos_z;
-    G4double EdepCrystal;
-    G4double EdepFiberCore;
-    G4double EdepFiberClad;
-    G4double EdepCarbonFrame;
+    G4double EdepScintLayer;
+    G4double EdepCherenkovLayer;
+    G4double EdepAbsorberLayer;
     G4int Nph_Cherenkov;
     G4int Nph_Scint;
     

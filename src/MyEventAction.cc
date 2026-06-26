@@ -34,6 +34,7 @@
 
 #include "G4RunManager.hh"
 #include "G4AnalysisManager.hh"
+#include "G4Track.hh"
 
 
 // -- for MSC debug
@@ -57,11 +58,9 @@ void MyEventAction::BeginOfEventAction(const G4Event* event) {
   if ( fHitCollID[0]<0 )
   {
       auto sdManager = G4SDManager::GetSDMpointer();
-      fHitCollID[0] = sdManager->GetCollectionID("CrystalModule_hits");
-      fHitCollID[1] = sdManager->GetCollectionID("FiberCore_hits");
-      fHitCollID[2] = sdManager->GetCollectionID("FiberCladdingL1_hits");
-      fHitCollID[3] = sdManager->GetCollectionID("FiberCladdingL2_hits");
-      fHitCollID[4] = sdManager->GetCollectionID("CarbonFrame_hits");
+      fHitCollID[0] = sdManager->GetCollectionID("ScintillatingLayer_hits");
+      fHitCollID[1] = sdManager->GetCollectionID("CherenkovLayer_hits");
+      fHitCollID[2] = sdManager->GetCollectionID("AbsorberLayer_hits");
   }
 
   if(!fRunAction)
@@ -70,20 +69,116 @@ void MyEventAction::BeginOfEventAction(const G4Event* event) {
 
 }
 
-int MyEventAction::get_counter_Cerenkov() {
-    return counter_Cerenkov;
+int MyEventAction::get_counter_Cerenkov_ScintLayer() {
+    return counter_Cerenkov_ScintLayer;
 }
 
-void MyEventAction::increment_counter_Cerenkov() {
-    counter_Cerenkov ++;
+int MyEventAction::get_counter_Scintillation_ScintLayer() {
+    return counter_Scintillation_ScintLayer;
 }
 
-int MyEventAction::get_counter_Scintillation() {
-    return counter_Scintillation;
+int MyEventAction::get_counter_Cerenkov_CherenkovLayer() {
+    return counter_Cerenkov_CherenkovLayer;
 }
 
-void MyEventAction::increment_counter_Scintillation() {
-    counter_Scintillation ++;
+int MyEventAction::get_counter_Scintillation_CherenkovLayer() {
+    return counter_Scintillation_CherenkovLayer;
+}
+
+void MyEventAction::increment_counter_Cerenkov_ScintLayer() {
+    counter_Cerenkov_ScintLayer ++;
+}
+
+void MyEventAction::increment_counter_Scintillation_ScintLayer() {
+    counter_Scintillation_ScintLayer ++;
+}
+
+void MyEventAction::increment_counter_Cerenkov_CherenkovLayer() {
+    counter_Cerenkov_CherenkovLayer ++;
+}
+
+void MyEventAction::increment_counter_Scintillation_CherenkovLayer() {
+    counter_Scintillation_CherenkovLayer ++;
+}
+
+G4bool MyEventAction::IsEMParticle(const G4String& particleName) const
+{
+  return particleName == "gamma" || particleName == "e-" || particleName == "e+";
+}
+
+G4bool MyEventAction::IsNeutralMeson(const G4String& particleName) const
+{
+  return particleName == "pi0" || particleName == "eta" || particleName == "eta_prime";
+}
+
+G4bool MyEventAction::IsEMComponentTrack(const G4Track* track)
+{
+  if (!track) return false;
+
+  const G4int trackID = track->GetTrackID();
+  const G4String particleName = track->GetParticleDefinition()->GetParticleName();
+  trackParticleName[trackID] = particleName;
+
+  auto known = trackIsEM.find(trackID);
+  if (known != trackIsEM.end()) {
+    return known->second;
+  }
+
+  G4bool isEM = false;
+  const G4int parentID = track->GetParentID();
+  if (parentID == 0) {
+    isEM = IsEMParticle(particleName);
+  }
+  else {
+    auto parentEM = trackIsEM.find(parentID);
+    if (parentEM != trackIsEM.end() && parentEM->second) {
+      isEM = true;
+    }
+    else {
+      auto parentName = trackParticleName.find(parentID);
+      if (parentName != trackParticleName.end()) {
+        isEM = IsNeutralMeson(parentName->second) && IsEMParticle(particleName);
+      }
+    }
+  }
+
+  trackIsEM[trackID] = isEM;
+  return isEM;
+}
+
+void MyEventAction::RegisterSecondaryTrack(const G4Track* parent, const G4Track* secondary)
+{
+  if (!parent || !secondary) return;
+
+  const G4int parentID = parent->GetTrackID();
+  const G4int secondaryID = secondary->GetTrackID();
+  const G4String parentName = parent->GetParticleDefinition()->GetParticleName();
+  const G4String secondaryName = secondary->GetParticleDefinition()->GetParticleName();
+
+  trackParticleName[parentID] = parentName;
+  trackParticleName[secondaryID] = secondaryName;
+
+  const G4bool parentEM = IsEMComponentTrack(parent);
+  const G4bool secondaryEM = parentEM || (IsNeutralMeson(parentName) && IsEMParticle(secondaryName));
+  trackIsEM[secondaryID] = secondaryEM;
+}
+
+void MyEventAction::AddScintTruthEdep(const G4Track* track, G4double edep)
+{
+  if (edep <= 0.) return;
+  truthEdepScintTotal += edep;
+  if (IsEMComponentTrack(track)) {
+    truthEdepScintEM += edep;
+  }
+}
+
+void MyEventAction::AddCherenkovTruthEdep(const G4Track* track, G4double edep)
+{
+  if (edep <= 0.) return;
+  truthEdepCherenkovTotal += edep;
+  if (IsEMComponentTrack(track)) {
+    truthEdepCherenkovEM += edep;
+  }
 }
 
 //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
@@ -120,32 +215,26 @@ void MyEventAction::EndOfEventAction(const G4Event* event)
 
   //Get hit info
   G4HCofThisEvent *hitsCE = event->GetHCofThisEvent();
-  EcalHitsCollection *CrystalHitCollection = nullptr;
-  EcalHitsCollection *FiberCoreHitCollection = nullptr;
-  EcalHitsCollection *FiberCladL1HitCollection = nullptr;
-  EcalHitsCollection *FiberCladL2HitCollection = nullptr;
-  EcalHitsCollection *CarbonFrameHitCollection = nullptr;
+  EcalHitsCollection *ScintHitCollection = nullptr;
+  EcalHitsCollection *CherenkovHitCollection = nullptr;
+  EcalHitsCollection *AbsorberHitCollection = nullptr;
   if (hitsCE){
-    CrystalHitCollection = (EcalHitsCollection *)(hitsCE->GetHC(fHitCollID[0]));
-    FiberCoreHitCollection = (EcalHitsCollection *)(hitsCE->GetHC(fHitCollID[1]));
-    FiberCladL1HitCollection = (EcalHitsCollection *)(hitsCE->GetHC(fHitCollID[2]));
-    FiberCladL2HitCollection = (EcalHitsCollection *)(hitsCE->GetHC(fHitCollID[3]));
-    CarbonFrameHitCollection = (EcalHitsCollection *)(hitsCE->GetHC(fHitCollID[4]));
+    ScintHitCollection = (EcalHitsCollection *)(hitsCE->GetHC(fHitCollID[0]));
+    CherenkovHitCollection = (EcalHitsCollection *)(hitsCE->GetHC(fHitCollID[1]));
+    AbsorberHitCollection = (EcalHitsCollection *)(hitsCE->GetHC(fHitCollID[2]));
   }
 
-  if(CrystalHitCollection){
-    size_t n_hit = CrystalHitCollection->entries();
-    //G4cout << " Read Crystal hits: " << n_hit << G4endl;
+  if(ScintHitCollection){
+    size_t n_hit = ScintHitCollection->entries();
     for(size_t i=0; i<n_hit; i++){
-      G4int cellID = (*CrystalHitCollection)[i]->GetCellID();
-      EdepCrystal += (*CrystalHitCollection)[i]->GetEdep();
-      Nph_Cherenkov += (*CrystalHitCollection)[i]->GetNphChren();
-      Nph_Scint += (*CrystalHitCollection)[i]->GetNphScint();
+      EdepScintLayer += (*ScintHitCollection)[i]->GetEdep();
+      Nph_Cherenkov += (*ScintHitCollection)[i]->GetNphChren();
+      Nph_Scint += (*ScintHitCollection)[i]->GetNphScint();
 
-      fRunAction->Fill_vecCellID( (*CrystalHitCollection)[i]->GetCellID() );
-      fRunAction->Fill_vecEdep(   (*CrystalHitCollection)[i]->GetEdep() );
-      fRunAction->Fill_vecNChren( (*CrystalHitCollection)[i]->GetNphChren() );
-      fRunAction->Fill_vecNScint( (*CrystalHitCollection)[i]->GetNphScint() );
+      fRunAction->Fill_vecCellID( (*ScintHitCollection)[i]->GetCellID() );
+      fRunAction->Fill_vecEdep(   (*ScintHitCollection)[i]->GetEdep() );
+      fRunAction->Fill_vecNChren( (*ScintHitCollection)[i]->GetNphChren() );
+      fRunAction->Fill_vecNScint( (*ScintHitCollection)[i]->GetNphScint() );
     }
     // for(size_t i=0; i<n_hit; i++){
     //   for(int istep = 0; istep<(*CrystalHitCollection)[i]->GetStepSize(); istep++){
@@ -158,37 +247,26 @@ void MyEventAction::EndOfEventAction(const G4Event* event)
 
   }
 
-  if(FiberCoreHitCollection){
-    size_t n_hit = FiberCoreHitCollection->entries();
-    //G4cout << " Read Fiber Core Hits: " << n_hit << G4endl;
+  if(CherenkovHitCollection){
+    size_t n_hit = CherenkovHitCollection->entries();
     for(size_t i=0; i<n_hit; i++){
-      EdepFiberCore += (*FiberCoreHitCollection)[i]->GetEdep();
+      EdepCherenkovLayer += (*CherenkovHitCollection)[i]->GetEdep();
+      Nph_Cherenkov += (*CherenkovHitCollection)[i]->GetNphChren();
+      Nph_Scint += (*CherenkovHitCollection)[i]->GetNphScint();
+
+      fRunAction->Fill_vecCellID( (*CherenkovHitCollection)[i]->GetCellID() );
+      fRunAction->Fill_vecEdep(   (*CherenkovHitCollection)[i]->GetEdep() );
+      fRunAction->Fill_vecNChren( (*CherenkovHitCollection)[i]->GetNphChren() );
+      fRunAction->Fill_vecNScint( (*CherenkovHitCollection)[i]->GetNphScint() );
     }
   }
 
-  if(FiberCladL1HitCollection){
-    size_t n_hit = FiberCladL1HitCollection->entries();
-    //G4cout << " Read Fiber Cladding Hits: " << n_hit << G4endl;
+  if(AbsorberHitCollection){
+    size_t n_hit = AbsorberHitCollection->entries();
     for(size_t i=0; i<n_hit; i++){
-      EdepFiberClad += (*FiberCladL1HitCollection)[i]->GetEdep();
+      EdepAbsorberLayer += (*AbsorberHitCollection)[i]->GetEdep();
     }
   }
-  if(FiberCladL2HitCollection){
-    size_t n_hit = FiberCladL2HitCollection->entries();
-    //G4cout << " Read Fiber Cladding Hits: " << n_hit << G4endl;
-    for(size_t i=0; i<n_hit; i++){
-      EdepFiberClad += (*FiberCladL2HitCollection)[i]->GetEdep();
-    }
-  }
-
-  if(CarbonFrameHitCollection){
-    size_t n_hit = CarbonFrameHitCollection->entries();
-    //G4cout << " Read Carbon frame Hits: " << n_hit << G4endl;
-    for(size_t i=0; i<n_hit; i++){
-      EdepCarbonFrame += (*CarbonFrameHitCollection)[i]->GetEdep();
-    }
-  }
-  //G4cout<<" Deposite energy: "<<EdepCrystal<<'\t'<<EdepFiberCore<<'\t'<<EdepFiberClad<<'\t'<<EdepCarbonFrame<<G4endl;
 
    // fill the ntuple 
    G4AnalysisManager *man5 = G4AnalysisManager::Instance();
@@ -206,16 +284,25 @@ void MyEventAction::EndOfEventAction(const G4Event* event)
    man5->FillNtupleDColumn( ntupleID, idx, MCtruth_pos_x);  idx ++;
    man5->FillNtupleDColumn( ntupleID, idx, MCtruth_pos_y);  idx ++;
    man5->FillNtupleDColumn( ntupleID, idx, MCtruth_pos_z);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, EdepCrystal);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, EdepFiberCore);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, EdepFiberClad);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, EdepCarbonFrame);  idx ++;
-   man5->FillNtupleIColumn( ntupleID, idx, Nph_Cherenkov); idx ++;
-   man5->FillNtupleIColumn( ntupleID, idx, Nph_Scint);  idx ++;
-   man5->FillNtupleIColumn( ntupleID, idx, counter_Cerenkov); idx ++;
-   man5->FillNtupleIColumn( ntupleID, idx, counter_Scintillation);  idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, EdepScintLayer);  idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, EdepCherenkovLayer);  idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, EdepAbsorberLayer);  idx ++;
+	   man5->FillNtupleIColumn( ntupleID, idx, Nph_Cherenkov); idx ++;
+	   man5->FillNtupleIColumn( ntupleID, idx, Nph_Scint);  idx ++;
+   man5->FillNtupleIColumn( ntupleID, idx, counter_Cerenkov_ScintLayer); idx ++;
+   man5->FillNtupleIColumn( ntupleID, idx, counter_Scintillation_ScintLayer); idx ++;
+   man5->FillNtupleIColumn( ntupleID, idx, counter_Cerenkov_CherenkovLayer); idx ++;
+   man5->FillNtupleIColumn( ntupleID, idx, counter_Scintillation_CherenkovLayer); idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintTotal); idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintEM); idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintTotal - truthEdepScintEM); idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintTotal > 0. ? truthEdepScintEM / truthEdepScintTotal : -1.); idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovTotal); idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovEM); idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovTotal - truthEdepCherenkovEM); idx ++;
+   man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovTotal > 0. ? truthEdepCherenkovEM / truthEdepCherenkovTotal : -1.); idx ++;
 
-   man5->AddNtupleRow( ntupleID);
+	   man5->AddNtupleRow( ntupleID);
 
    //std::cout << " ------ EXIT MyEventAction::EndOfEventAction ---- " << std::endl;
 }
@@ -231,15 +318,22 @@ void MyEventAction::ResetEventData()
   MCtruth_pos_x = 0;
   MCtruth_pos_y = 0;
   MCtruth_pos_z = 0;
-  EdepCrystal = 0.;
-  EdepFiberCore = 0.;
-  EdepFiberClad = 0.;
-  EdepCarbonFrame = 0.;
-  Nph_Cherenkov = 0;
-  Nph_Scint = 0;
+  EdepScintLayer = 0.;
+  EdepCherenkovLayer = 0.;
+  EdepAbsorberLayer = 0.;
+	  Nph_Cherenkov = 0;
+	  Nph_Scint = 0;
 
-  counter_Scintillation = 0;
-  counter_Cerenkov = 0;
+  truthEdepScintTotal = 0.;
+  truthEdepScintEM = 0.;
+  truthEdepCherenkovTotal = 0.;
+  truthEdepCherenkovEM = 0.;
+  trackIsEM.clear();
+  trackParticleName.clear();
+
+  counter_Cerenkov_ScintLayer = 0;
+  counter_Scintillation_ScintLayer = 0;
+  counter_Cerenkov_CherenkovLayer = 0;
+  counter_Scintillation_CherenkovLayer = 0;
 }
 //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
-
