@@ -72,6 +72,8 @@ class MyEventAction : public G4UserEventAction
     void RegisterSecondaryTrack(const G4Track* parent, const G4Track* secondary);
     void AddScintTruthEdep(const G4Track* track, G4double edep);
     void AddCherenkovTruthEdep(const G4Track* track, G4double edep);
+    void AddAbsorberTruthEdep(const G4Track* track, G4double edep);
+    void AddTotalTruthEdep(const G4Track* track, G4double edep);
 
     void ResetEventData(); 
 
@@ -100,6 +102,10 @@ class MyEventAction : public G4UserEventAction
     G4double truthEdepScintEM;
     G4double truthEdepCherenkovTotal;
     G4double truthEdepCherenkovEM;
+    G4double truthEdepAbsorberTotal;
+    G4double truthEdepAbsorberEM;
+    G4double truthEdepTotal;
+    G4double truthEdepEM;
     std::map<G4int, G4bool> trackIsEM;
     std::map<G4int, G4String> trackParticleName;
 

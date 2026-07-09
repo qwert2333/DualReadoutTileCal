@@ -163,6 +163,15 @@ void MyEventAction::RegisterSecondaryTrack(const G4Track* parent, const G4Track*
   trackIsEM[secondaryID] = secondaryEM;
 }
 
+void MyEventAction::AddTotalTruthEdep(const G4Track* track, G4double edep)
+{
+  if (edep <= 0.) return;
+  truthEdepTotal += edep;
+  if (IsEMComponentTrack(track)) {
+    truthEdepEM += edep;
+  }
+}
+
 void MyEventAction::AddScintTruthEdep(const G4Track* track, G4double edep)
 {
   if (edep <= 0.) return;
@@ -170,6 +179,7 @@ void MyEventAction::AddScintTruthEdep(const G4Track* track, G4double edep)
   if (IsEMComponentTrack(track)) {
     truthEdepScintEM += edep;
   }
+  AddTotalTruthEdep(track, edep);
 }
 
 void MyEventAction::AddCherenkovTruthEdep(const G4Track* track, G4double edep)
@@ -179,6 +189,17 @@ void MyEventAction::AddCherenkovTruthEdep(const G4Track* track, G4double edep)
   if (IsEMComponentTrack(track)) {
     truthEdepCherenkovEM += edep;
   }
+  AddTotalTruthEdep(track, edep);
+}
+
+void MyEventAction::AddAbsorberTruthEdep(const G4Track* track, G4double edep)
+{
+  if (edep <= 0.) return;
+  truthEdepAbsorberTotal += edep;
+  if (IsEMComponentTrack(track)) {
+    truthEdepAbsorberEM += edep;
+  }
+  AddTotalTruthEdep(track, edep);
 }
 
 //....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
@@ -268,41 +289,49 @@ void MyEventAction::EndOfEventAction(const G4Event* event)
     }
   }
 
-   // fill the ntuple 
-   G4AnalysisManager *man5 = G4AnalysisManager::Instance();
-   G4int ntupleID = 0;
-   int idx = 0;
+  // fill the ntuple 
+  G4AnalysisManager *man5 = G4AnalysisManager::Instance();
+  G4int ntupleID = 0;
+  int idx = 0;
 
-   //std::cout << " ==== FILL ntuple  event =  " << eventID << " " << captured << " " << backscattered << " " << traversed << std::endl;
-   //G4cout << " Event #" << eventID << ": Scintillating photon " << Nph_Scint << ", Cherenkov photon " << Nph_Cherenkov << G4endl;
-   man5->FillNtupleIColumn( ntupleID, idx, eventID);  idx ++;
-   man5->FillNtupleSColumn( ntupleID, idx, particle);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, MCtruth_energy);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, MCtruth_dir_x);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, MCtruth_dir_y);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, MCtruth_dir_z);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, MCtruth_pos_x);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, MCtruth_pos_y);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, MCtruth_pos_z);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, EdepScintLayer);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, EdepCherenkovLayer);  idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, EdepAbsorberLayer);  idx ++;
-	   man5->FillNtupleIColumn( ntupleID, idx, Nph_Cherenkov); idx ++;
-	   man5->FillNtupleIColumn( ntupleID, idx, Nph_Scint);  idx ++;
-   man5->FillNtupleIColumn( ntupleID, idx, counter_Cerenkov_ScintLayer); idx ++;
-   man5->FillNtupleIColumn( ntupleID, idx, counter_Scintillation_ScintLayer); idx ++;
-   man5->FillNtupleIColumn( ntupleID, idx, counter_Cerenkov_CherenkovLayer); idx ++;
-   man5->FillNtupleIColumn( ntupleID, idx, counter_Scintillation_CherenkovLayer); idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintTotal); idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintEM); idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintTotal - truthEdepScintEM); idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintTotal > 0. ? truthEdepScintEM / truthEdepScintTotal : -1.); idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovTotal); idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovEM); idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovTotal - truthEdepCherenkovEM); idx ++;
-   man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovTotal > 0. ? truthEdepCherenkovEM / truthEdepCherenkovTotal : -1.); idx ++;
+  //std::cout << " ==== FILL ntuple  event =  " << eventID << " " << captured << " " << backscattered << " " << traversed << std::endl;
+  //G4cout << " Event #" << eventID << ": Scintillating photon " << Nph_Scint << ", Cherenkov photon " << Nph_Cherenkov << G4endl;
+  man5->FillNtupleIColumn( ntupleID, idx, eventID);  idx ++;
+  man5->FillNtupleSColumn( ntupleID, idx, particle);  idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, MCtruth_energy);  idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, MCtruth_dir_x);  idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, MCtruth_dir_y);  idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, MCtruth_dir_z);  idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, MCtruth_pos_x);  idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, MCtruth_pos_y);  idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, MCtruth_pos_z);  idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, EdepScintLayer);  idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, EdepCherenkovLayer);  idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, EdepAbsorberLayer);  idx ++;
+  man5->FillNtupleIColumn( ntupleID, idx, Nph_Cherenkov); idx ++;
+  man5->FillNtupleIColumn( ntupleID, idx, Nph_Scint);  idx ++;
+  man5->FillNtupleIColumn( ntupleID, idx, counter_Cerenkov_ScintLayer); idx ++;
+  man5->FillNtupleIColumn( ntupleID, idx, counter_Scintillation_ScintLayer); idx ++;
+  man5->FillNtupleIColumn( ntupleID, idx, counter_Cerenkov_CherenkovLayer); idx ++;
+  man5->FillNtupleIColumn( ntupleID, idx, counter_Scintillation_CherenkovLayer); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintTotal); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintEM); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintTotal - truthEdepScintEM); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepScintTotal > 0. ? truthEdepScintEM / truthEdepScintTotal : -1.); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovTotal); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovEM); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovTotal - truthEdepCherenkovEM); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepCherenkovTotal > 0. ? truthEdepCherenkovEM / truthEdepCherenkovTotal : -1.); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepAbsorberTotal); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepAbsorberEM); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepAbsorberTotal - truthEdepAbsorberEM); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepAbsorberTotal > 0. ? truthEdepAbsorberEM / truthEdepAbsorberTotal : -1.); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepTotal); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepEM); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepTotal - truthEdepEM); idx ++;
+  man5->FillNtupleDColumn( ntupleID, idx, truthEdepTotal > 0. ? truthEdepEM / truthEdepTotal : -1.); idx ++;
 
-	   man5->AddNtupleRow( ntupleID);
+  man5->AddNtupleRow( ntupleID);
 
    //std::cout << " ------ EXIT MyEventAction::EndOfEventAction ---- " << std::endl;
 }
@@ -328,6 +357,10 @@ void MyEventAction::ResetEventData()
   truthEdepScintEM = 0.;
   truthEdepCherenkovTotal = 0.;
   truthEdepCherenkovEM = 0.;
+  truthEdepAbsorberTotal = 0.;
+  truthEdepAbsorberEM = 0.;
+  truthEdepTotal = 0.;
+  truthEdepEM = 0.;
   trackIsEM.clear();
   trackParticleName.clear();
 
