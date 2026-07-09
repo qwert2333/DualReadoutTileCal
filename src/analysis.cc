@@ -223,6 +223,7 @@ void MyRunAction::BeginOfRunAction(const G4Run* run)
     G4String OutFileName = "DualReadoutTileCalo"; 
     OutFileName += "_Voxel" + std::to_string((int)(det->GetVoxelSizeX()/mm)) + "x"
                 + std::to_string((int)(det->GetVoxelSizeY()/mm)) + "mm";
+    OutFileName += "_" + det->GetCherenkovMaterialName();
     OutFileName += "_N" + std::to_string(det->GetVoxelNumX()) + "x"
                 + std::to_string(det->GetVoxelNumY()) + "x"
                 + std::to_string(det->GetVoxelNumZ());
