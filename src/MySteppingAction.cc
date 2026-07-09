@@ -108,6 +108,9 @@ void MySteppingAction::UserSteppingAction(const G4Step* step)
                 else if (IsStepInLogicalVolume(step, "CherenkovLayerLogical")) {
                         fEventAction->AddCherenkovTruthEdep(aTrack, stepEnergyDeposit);
                 }
+                else if (IsStepInLogicalVolume(step, "AbsorberLayerLogical")) {
+                        fEventAction->AddAbsorberTruthEdep(aTrack, stepEnergyDeposit);
+                }
         }
 
         G4double stepLength         = step->GetStepLength()         /mm;
