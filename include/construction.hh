@@ -56,6 +56,9 @@ public:
     G4double GetVoxelSizeX() const { return voxel_size_x; }
     G4double GetVoxelSizeY() const { return voxel_size_y; }
     G4double GetVoxelDepth() const { return scint_layer_thick + cherenkov_layer_thick + absorber_layer_thick; }
+    G4double GetScintLayerThickness() const { return scint_layer_thick; }
+    G4double GetCherenkovLayerThickness() const { return cherenkov_layer_thick; }
+    G4double GetAbsorberLayerThickness() const { return absorber_layer_thick; }
     G4String GetCherenkovMaterialName() const { return cherenkov_material_name; }
 
 private:

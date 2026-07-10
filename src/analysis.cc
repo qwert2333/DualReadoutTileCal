@@ -3,6 +3,7 @@
 #include "G4UnitsTable.hh"
 #include "G4RunManager.hh"
 #include "G4UImanager.hh"
+#include <cmath>
 
 MyRunAction::MyRunAction()
 {
@@ -240,6 +241,9 @@ void MyRunAction::BeginOfRunAction(const G4Run* run)
     OutFileName += "_Voxel" + std::to_string((int)(det->GetVoxelSizeX()/mm)) + "x"
                 + std::to_string((int)(det->GetVoxelSizeY()/mm)) + "mm";
     OutFileName += "_" + det->GetCherenkovMaterialName();
+    OutFileName += "_" + std::to_string((int)std::lround(det->GetScintLayerThickness()/mm)) + "-"
+                + std::to_string((int)std::lround(det->GetCherenkovLayerThickness()/mm)) + "-"
+                + std::to_string((int)std::lround(det->GetAbsorberLayerThickness()/mm)) + "mm";
     OutFileName += "_N" + std::to_string(det->GetVoxelNumX()) + "x"
                 + std::to_string(det->GetVoxelNumY()) + "x"
                 + std::to_string(det->GetVoxelNumZ());
