@@ -304,7 +304,9 @@ void MyDetectorConstruction::DefineMaterials(G4GenericMessenger* fMessenger)
 
     matScintLayer = MakeScintillator();
     SetCherenkovMaterial(cherenkov_material_name);
-    matAbsorberLayer = nist->FindOrBuildMaterial("G4_STAINLESS-STEEL");
+    //matAbsorberLayer = nist->FindOrBuildMaterial("G4_STAINLESS-STEEL");
+    matAbsorberLayer = nist->FindOrBuildMaterial("G4_Cu");
+    
 
 }
 
