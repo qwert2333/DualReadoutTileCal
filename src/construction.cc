@@ -57,7 +57,7 @@ MyDetectorConstruction::~MyDetectorConstruction(){}
 void MyDetectorConstruction::DefineDim(G4GenericMessenger* fMessenger)
 {
 
-    worldSize = 200 * cm;
+    worldSize = 500 * cm;
     voxel_size_x = 30.*mm;
     voxel_size_y = 30.*mm;
     scint_layer_thick = 5.*mm;
