@@ -33,6 +33,7 @@ public:
     G4Material* MakeSapphire();
     G4Material* MakeQuartz();
     G4Material* MakeScintillator();
+    G4Material* MakeBrass();
 
     void DefineMaterials(G4GenericMessenger* fMessenger);
     void DefineDim(G4GenericMessenger* fMessenger);
@@ -47,6 +48,7 @@ public:
     void SetVoxelNumY( G4int num ) { nvoxel_y = num; }
     void SetZSeg( G4int num ) { nvoxel_z = num; }
     void SetCherenkovMaterial( G4String materialName );
+    void SetAbsorberMaterial( G4String materialName );
 
     G4double GetPitchSize() const { return voxel_size_x; }
     G4int GetFiberNum() const {return nvoxel_x; }
@@ -60,6 +62,7 @@ public:
     G4double GetCherenkovLayerThickness() const { return cherenkov_layer_thick; }
     G4double GetAbsorberLayerThickness() const { return absorber_layer_thick; }
     G4String GetCherenkovMaterialName() const { return cherenkov_material_name; }
+    G4String GetAbsorberMaterialName() const { return absorber_material_name; }
 
 private:
     //std::string targetMaterial;  // Holds the selected material
@@ -79,6 +82,7 @@ private:
     G4int nvoxel_x, nvoxel_y, nvoxel_z;
 
     G4String cherenkov_material_name;
+    G4String absorber_material_name;
 
     G4Box       *solidWorld;
     //G4Tubs    *solidSwYMCPsurface;

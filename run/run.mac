@@ -12,11 +12,12 @@
 /detector/ModuleSize 3 cm
 /detector/ScintLayerThickness 5 mm
 /detector/CherenkovLayerThickness 5 mm
-/detector/CherenkovMaterial Sapphire
-/detector/AbsorberLayerThickness 20 mm
-/detector/VoxelNumX 40
-/detector/VoxelNumY 40
-/detector/ZSegNum 40
+/detector/CherenkovMaterial Quartz
+/detector/AbsorberMaterial Cu
+/detector/AbsorberLayerThickness 5 mm
+/detector/VoxelNumX 60
+/detector/VoxelNumY 60
+/detector/ZSegNum 90
 
 /run/initialize
 
@@ -32,4 +33,4 @@
 
 
 # Run event number
-/run/beamOn 1000
+/run/beamOn 10

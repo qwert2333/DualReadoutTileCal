@@ -31,7 +31,9 @@ MyDetectorConstruction::MyDetectorConstruction() : G4VUserDetectorConstruction()
 {
     nist = G4NistManager::Instance();
     logicCherenkovLayer = nullptr;
+    logicAbsorberLayer = nullptr;
     matCherenkovLayer = nullptr;
+    matAbsorberLayer = nullptr;
 
     //Define a UI Messenger to allow runtime material selection
     fMessenger = new G4GenericMessenger(this, "/detector/", "Detector Control");
@@ -68,6 +70,7 @@ void MyDetectorConstruction::DefineDim(G4GenericMessenger* fMessenger)
     nvoxel_z = 25;
 
     cherenkov_material_name = "PbF2";
+    absorber_material_name = "Cu";
 
     fMessenger->DeclareMethodWithUnit("ModuleSize", "mm", &MyDetectorConstruction::SetModuleSize)
         .SetGuidance("Set square voxel transverse size")
@@ -118,6 +121,12 @@ void MyDetectorConstruction::DefineDim(G4GenericMessenger* fMessenger)
         .SetGuidance("Set Cherenkov layer material: PbF2, Quartz, or Sapphire")
         .SetParameterName("cherenkovMaterial", true)
         .SetCandidates("PbF2 Quartz Sapphire")
+        .SetStates(G4State_PreInit, G4State_Idle);
+
+    fMessenger->DeclareMethod("AbsorberMaterial", &MyDetectorConstruction::SetAbsorberMaterial)
+        .SetGuidance("Set absorber layer material: STAINLESS-STEEL, Cu, Pb, Tungsten, or Brass")
+        .SetParameterName("absorberMaterial", true)
+        .SetCandidates("STAINLESS-STEEL Cu Pb Tungsten Brass")
         .SetStates(G4State_PreInit, G4State_Idle);
 
 }
@@ -265,6 +274,19 @@ G4Material* MyDetectorConstruction::MakeQuartz(){
     return mat; 
 }
 
+G4Material* MyDetectorConstruction::MakeBrass()
+{
+    auto* elCu = nist->FindOrBuildElement("Cu");
+    auto* elZn = nist->FindOrBuildElement("Zn");
+
+    const G4double density = 8.53 * g / cm3;
+    auto* mat = new G4Material("Brass", density, 2, kStateSolid);
+    mat->AddElement(elCu, 0.7);
+    mat->AddElement(elZn, 0.3);
+
+    return mat;
+}
+
 void MyDetectorConstruction::SetCherenkovMaterial(G4String materialName)
 {
     if (materialName == cherenkov_material_name && matCherenkovLayer != nullptr) {
@@ -289,6 +311,35 @@ void MyDetectorConstruction::SetCherenkovMaterial(G4String materialName)
     }
 }
 
+void MyDetectorConstruction::SetAbsorberMaterial(G4String materialName)
+{
+    if (materialName == absorber_material_name && matAbsorberLayer != nullptr) {
+        return;
+    }
+
+    if (materialName == "STAINLESS-STEEL") {
+        matAbsorberLayer = nist->FindOrBuildMaterial("G4_STAINLESS-STEEL");
+    } else if (materialName == "Cu") {
+        matAbsorberLayer = nist->FindOrBuildMaterial("G4_Cu");
+    } else if (materialName == "Pb") {
+        matAbsorberLayer = nist->FindOrBuildMaterial("G4_Pb");
+    } else if (materialName == "Tungsten") {
+        matAbsorberLayer = nist->FindOrBuildMaterial("G4_W");
+    } else if (materialName == "Brass") {
+        matAbsorberLayer = MakeBrass();
+    } else {
+        G4Exception("MyDetectorConstruction::SetAbsorberMaterial",
+                    "InvalidAbsorberMaterial", FatalException,
+                    "Absorber material must be STAINLESS-STEEL, Cu, Pb, Tungsten, or Brass.");
+    }
+
+    absorber_material_name = materialName;
+
+    if (logicAbsorberLayer != nullptr) {
+        logicAbsorberLayer->SetMaterial(matAbsorberLayer);
+    }
+}
+
 
 
 void MyDetectorConstruction::DefineMaterials(G4GenericMessenger* fMessenger)
@@ -304,8 +355,7 @@ void MyDetectorConstruction::DefineMaterials(G4GenericMessenger* fMessenger)
 
     matScintLayer = MakeScintillator();
     SetCherenkovMaterial(cherenkov_material_name);
-    //matAbsorberLayer = nist->FindOrBuildMaterial("G4_STAINLESS-STEEL");
-    matAbsorberLayer = nist->FindOrBuildMaterial("G4_Cu");
+    SetAbsorberMaterial(absorber_material_name);
     
 
 }
@@ -364,6 +414,9 @@ G4VPhysicalVolume *MyDetectorConstruction::Construct()
     std::cout << "---   Layer thicknesses: scint " << scint_layer_thick/mm
               << " mm, Cherenkov " << cherenkov_layer_thick/mm
               << " mm, absorber " << absorber_layer_thick/mm << " mm" << std::endl;
+    std::cout << "---   Materials: scint " << matScintLayer->GetName()
+              << ", Cherenkov " << cherenkov_material_name
+              << ", absorber " << absorber_material_name << std::endl;
     std::cout << "---   X0 of scintillating layer material = "
               << matScintLayer->GetRadlen() / cm << " cm"
               << ", interaction length = "
