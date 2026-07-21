@@ -33,6 +33,11 @@ public:
     G4Material* MakeSapphire();
     G4Material* MakeQuartz();
     G4Material* MakeScintillator();
+    G4Material* MakeBGO();
+    G4Material* MakeZnWO4();
+    G4Material* MakeBaF2();
+    G4Material* MakeDSBCeGlass();
+    G4Material* MakeScintGlass();
     G4Material* MakeBrass();
 
     void DefineMaterials(G4GenericMessenger* fMessenger);
@@ -47,6 +52,7 @@ public:
     void SetVoxelNumX( G4int num ) { nvoxel_x = num; }
     void SetVoxelNumY( G4int num ) { nvoxel_y = num; }
     void SetZSeg( G4int num ) { nvoxel_z = num; }
+    void SetScintillatorMaterial( G4String materialName );
     void SetCherenkovMaterial( G4String materialName );
     void SetAbsorberMaterial( G4String materialName );
 
@@ -61,6 +67,7 @@ public:
     G4double GetScintLayerThickness() const { return scint_layer_thick; }
     G4double GetCherenkovLayerThickness() const { return cherenkov_layer_thick; }
     G4double GetAbsorberLayerThickness() const { return absorber_layer_thick; }
+    G4String GetScintillatorMaterialName() const { return scintillator_material_name; }
     G4String GetCherenkovMaterialName() const { return cherenkov_material_name; }
     G4String GetAbsorberMaterialName() const { return absorber_material_name; }
 
@@ -81,6 +88,7 @@ private:
     G4double scint_layer_thick, cherenkov_layer_thick, absorber_layer_thick;
     G4int nvoxel_x, nvoxel_y, nvoxel_z;
 
+    G4String scintillator_material_name;
     G4String cherenkov_material_name;
     G4String absorber_material_name;
 

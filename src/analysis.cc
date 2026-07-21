@@ -240,6 +240,7 @@ void MyRunAction::BeginOfRunAction(const G4Run* run)
     G4String OutFileName = "DualReadoutTileCalo"; 
     OutFileName += "_Voxel" + std::to_string((int)(det->GetVoxelSizeX()/mm)) + "x"
                 + std::to_string((int)(det->GetVoxelSizeY()/mm)) + "mm";
+    OutFileName += "_Scint" + det->GetScintillatorMaterialName();
     OutFileName += "_" + det->GetCherenkovMaterialName();
     OutFileName += "_Abs" + det->GetAbsorberMaterialName();
     OutFileName += "_" + std::to_string((int)std::lround(det->GetScintLayerThickness()/mm)) + "-"

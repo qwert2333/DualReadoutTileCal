@@ -30,8 +30,10 @@
 MyDetectorConstruction::MyDetectorConstruction() : G4VUserDetectorConstruction()
 {
     nist = G4NistManager::Instance();
+    logicScintLayer = nullptr;
     logicCherenkovLayer = nullptr;
     logicAbsorberLayer = nullptr;
+    matScintLayer = nullptr;
     matCherenkovLayer = nullptr;
     matAbsorberLayer = nullptr;
 
@@ -69,6 +71,7 @@ void MyDetectorConstruction::DefineDim(G4GenericMessenger* fMessenger)
     nvoxel_y = 14;
     nvoxel_z = 25;
 
+    scintillator_material_name = "Plastic";
     cherenkov_material_name = "PbF2";
     absorber_material_name = "Cu";
 
@@ -123,6 +126,12 @@ void MyDetectorConstruction::DefineDim(G4GenericMessenger* fMessenger)
         .SetCandidates("PbF2 Quartz Sapphire")
         .SetStates(G4State_PreInit, G4State_Idle);
 
+    fMessenger->DeclareMethod("ScintillatorMaterial", &MyDetectorConstruction::SetScintillatorMaterial)
+        .SetGuidance("Set scintillating layer material: Plastic, BGO, ZnWO4, BaF2, DSB_Ce_Glass, or ScintGlass")
+        .SetParameterName("scintillatorMaterial", true)
+        .SetCandidates("Plastic BGO ZnWO4 BaF2 DSB_Ce_Glass ScintGlass")
+        .SetStates(G4State_PreInit, G4State_Idle);
+
     fMessenger->DeclareMethod("AbsorberMaterial", &MyDetectorConstruction::SetAbsorberMaterial)
         .SetGuidance("Set absorber layer material: STAINLESS-STEEL, Cu, Pb, Tungsten, or Brass")
         .SetParameterName("absorberMaterial", true)
@@ -148,6 +157,7 @@ G4Material* MyDetectorConstruction::MakeScintillator(){
     mat->AddElement(elH, 0.077418);
     mat->AddElement(elC, 0.922582);
     mat->GetIonisation()->SetMeanExcitationEnergy(68.7 * eV);
+    mat->GetIonisation()->SetBirksConstant(0.126 * mm / MeV);
 
     const G4int nEntries = 3;
     G4double photonEnergy[nEntries] = {2.0 * eV, 2.5 * eV, 3.5 * eV};
@@ -163,6 +173,217 @@ G4Material* MyDetectorConstruction::MakeScintillator(){
     mpt->AddConstProperty("RESOLUTIONSCALE", 1.0);
     mpt->AddConstProperty("SCINTILLATIONTIMECONSTANT1", 2.1 * ns);
     mpt->AddConstProperty("SCINTILLATIONYIELD1", 1.0);
+    mat->SetMaterialPropertiesTable(mpt);
+
+    return mat;
+}
+
+G4Material* MyDetectorConstruction::MakeBGO()
+{
+    auto* elBi = nist->FindOrBuildElement("Bi");
+    auto* elGe = nist->FindOrBuildElement("Ge");
+    auto* elO = nist->FindOrBuildElement("O");
+
+    auto* mat = new G4Material("BGO", 7.13 * g / cm3, 3, kStateSolid);
+    mat->AddElement(elBi, 4);
+    mat->AddElement(elGe, 3);
+    mat->AddElement(elO, 12);
+    mat->GetIonisation()->SetBirksConstant(0.010 * mm / MeV);
+
+    const G4int nEntries = 5;
+    G4double photonEnergy[nEntries] = {
+        1.771 * eV,  // 700 nm
+        2.066 * eV,  // 600 nm
+        2.480 * eV,  // 500 nm
+        2.755 * eV,  // 450 nm
+        3.100 * eV   // 400 nm
+    };
+    G4double rindex[nEntries] = {2.10, 2.12, 2.15, 2.17, 2.20};
+    G4double absLength[nEntries] = {100. * cm, 100. * cm, 80. * cm, 60. * cm, 30. * cm};
+    G4double scintSpectrum[nEntries] = {0.05, 0.35, 1.00, 0.75, 0.10};
+
+    auto* mpt = new G4MaterialPropertiesTable();
+    mpt->AddProperty("RINDEX", photonEnergy, rindex, nEntries);
+    mpt->AddProperty("ABSLENGTH", photonEnergy, absLength, nEntries);
+    mpt->AddProperty("SCINTILLATIONCOMPONENT1", photonEnergy, scintSpectrum, nEntries);
+    mpt->AddConstProperty("SCINTILLATIONYIELD", 8500. / MeV);
+    mpt->AddConstProperty("RESOLUTIONSCALE", 1.0);
+    mpt->AddConstProperty("SCINTILLATIONTIMECONSTANT1", 300. * ns);
+    mpt->AddConstProperty("SCINTILLATIONYIELD1", 1.0);
+    mat->SetMaterialPropertiesTable(mpt);
+
+    return mat;
+}
+
+G4Material* MyDetectorConstruction::MakeZnWO4()
+{
+    auto* elZn = nist->FindOrBuildElement("Zn");
+    auto* elW = nist->FindOrBuildElement("W");
+    auto* elO = nist->FindOrBuildElement("O");
+
+    auto* mat = new G4Material("ZnWO4", 7.87 * g / cm3, 3, kStateSolid);
+    mat->AddElement(elZn, 1);
+    mat->AddElement(elW, 1);
+    mat->AddElement(elO, 4);
+    mat->GetIonisation()->SetBirksConstant(0.010 * mm / MeV);
+
+    const G4int nEntries = 5;
+    G4double photonEnergy[nEntries] = {
+        1.771 * eV,  // 700 nm
+        2.066 * eV,  // 600 nm
+        2.480 * eV,  // 500 nm
+        2.755 * eV,  // 450 nm
+        3.100 * eV   // 400 nm
+    };
+    G4double rindex[nEntries] = {2.08, 2.10, 2.13, 2.15, 2.18};
+    G4double absLength[nEntries] = {80. * cm, 80. * cm, 60. * cm, 40. * cm, 20. * cm};
+    G4double scintSpectrum[nEntries] = {0.02, 0.20, 0.85, 1.00, 0.20};
+
+    auto* mpt = new G4MaterialPropertiesTable();
+    mpt->AddProperty("RINDEX", photonEnergy, rindex, nEntries);
+    mpt->AddProperty("ABSLENGTH", photonEnergy, absLength, nEntries);
+    mpt->AddProperty("SCINTILLATIONCOMPONENT1", photonEnergy, scintSpectrum, nEntries);
+    mpt->AddConstProperty("SCINTILLATIONYIELD", 13000. / MeV);
+    mpt->AddConstProperty("RESOLUTIONSCALE", 1.0);
+    mpt->AddConstProperty("SCINTILLATIONTIMECONSTANT1", 14000. * ns);
+    mpt->AddConstProperty("SCINTILLATIONYIELD1", 1.0);
+    mat->SetMaterialPropertiesTable(mpt);
+
+    return mat;
+}
+
+G4Material* MyDetectorConstruction::MakeBaF2()
+{
+    auto* elBa = nist->FindOrBuildElement("Ba");
+    auto* elF = nist->FindOrBuildElement("F");
+
+    auto* mat = new G4Material("BaF2", 4.88 * g / cm3, 2, kStateSolid);
+    mat->AddElement(elBa, 1);
+    mat->AddElement(elF, 2);
+    mat->GetIonisation()->SetBirksConstant(0.010 * mm / MeV);
+
+    const G4int nEntries = 6;
+    G4double photonEnergy[nEntries] = {
+        2.066 * eV,  // 600 nm
+        2.480 * eV,  // 500 nm
+        3.100 * eV,  // 400 nm
+        3.542 * eV,  // 350 nm
+        4.133 * eV,  // 300 nm
+        5.636 * eV   // 220 nm
+    };
+    G4double rindex[nEntries] = {1.47, 1.48, 1.49, 1.50, 1.52, 1.58};
+    G4double absLength[nEntries] = {150. * cm, 150. * cm, 120. * cm, 80. * cm, 40. * cm, 15. * cm};
+    G4double fastSpectrum[nEntries] = {0.00, 0.00, 0.02, 0.05, 0.35, 1.00};
+    G4double slowSpectrum[nEntries] = {0.02, 0.15, 1.00, 0.50, 0.05, 0.00};
+
+    auto* mpt = new G4MaterialPropertiesTable();
+    mpt->AddProperty("RINDEX", photonEnergy, rindex, nEntries);
+    mpt->AddProperty("ABSLENGTH", photonEnergy, absLength, nEntries);
+    mpt->AddProperty("SCINTILLATIONCOMPONENT1", photonEnergy, fastSpectrum, nEntries);
+    mpt->AddProperty("SCINTILLATIONCOMPONENT2", photonEnergy, slowSpectrum, nEntries);
+    mpt->AddConstProperty("SCINTILLATIONYIELD", 12000. / MeV);
+    mpt->AddConstProperty("RESOLUTIONSCALE", 1.0);
+    mpt->AddConstProperty("SCINTILLATIONTIMECONSTANT1", 0.8 * ns);
+    mpt->AddConstProperty("SCINTILLATIONTIMECONSTANT2", 620. * ns);
+    mpt->AddConstProperty("SCINTILLATIONYIELD1", 0.15);
+    mpt->AddConstProperty("SCINTILLATIONYIELD2", 0.85);
+    mat->SetMaterialPropertiesTable(mpt);
+
+    return mat;
+}
+
+G4Material* MyDetectorConstruction::MakeDSBCeGlass()
+{
+    auto* elBa = nist->FindOrBuildElement("Ba");
+    auto* elSi = nist->FindOrBuildElement("Si");
+    auto* elO = nist->FindOrBuildElement("O");
+    auto* elCe = nist->FindOrBuildElement("Ce");
+
+    auto* mat = new G4Material("DSB_Ce_Glass", 3.70 * g / cm3, 4, kStateSolid);
+    // Approximate BaSi2O5 with 0.76 wt% Ce2O3 converted to elemental fractions.
+    mat->AddElement(elBa, 0.498306);
+    mat->AddElement(elSi, 0.203823);
+    mat->AddElement(elO, 0.291382);
+    mat->AddElement(elCe, 0.006489);
+    // Placeholder. A measured Birks constant is needed for final hadron-response studies.
+    mat->GetIonisation()->SetBirksConstant(0.010 * mm / MeV);
+
+    const G4int nEntries = 7;
+    G4double photonEnergy[nEntries] = {
+        1.771 * eV,  // 700 nm
+        2.066 * eV,  // 600 nm
+        2.480 * eV,  // 500 nm
+        2.755 * eV,  // 450 nm
+        2.952 * eV,  // 420 nm
+        3.100 * eV,  // 400 nm
+        3.542 * eV   // 350 nm
+    };
+    G4double rindex[nEntries] = {1.60, 1.62, 1.64, 1.66, 1.67, 1.68, 1.71};
+    G4double absLength[nEntries] = {
+        100. * cm, 100. * cm, 80. * cm, 50. * cm, 50. * cm, 30. * cm, 10. * cm
+    };
+    G4double scintSpectrum[nEntries] = {0.00, 0.02, 0.25, 1.00, 0.85, 0.45, 0.05};
+
+    auto* mpt = new G4MaterialPropertiesTable();
+    mpt->AddProperty("RINDEX", photonEnergy, rindex, nEntries);
+    mpt->AddProperty("ABSLENGTH", photonEnergy, absLength, nEntries);
+    mpt->AddProperty("SCINTILLATIONCOMPONENT1", photonEnergy, scintSpectrum, nEntries);
+    mpt->AddConstProperty("SCINTILLATIONYIELD", 1300. / MeV);
+    mpt->AddConstProperty("RESOLUTIONSCALE", 1.0);
+    mpt->AddConstProperty("SCINTILLATIONTIMECONSTANT1", 80. * ns);
+    mpt->AddConstProperty("SCINTILLATIONYIELD1", 1.0);
+    mat->SetMaterialPropertiesTable(mpt);
+
+    return mat;
+}
+
+G4Material* MyDetectorConstruction::MakeScintGlass()
+{
+    auto* elSi = nist->FindOrBuildElement("Si");
+    auto* elO = nist->FindOrBuildElement("O");
+    auto* elB = nist->FindOrBuildElement("B");
+    auto* elF = nist->FindOrBuildElement("F");
+    auto* elGd = nist->FindOrBuildElement("Gd");
+    auto* elCe = nist->FindOrBuildElement("Ce");
+    auto* elGe = nist->FindOrBuildElement("Ge");
+
+    auto* mat = new G4Material("ScintGlass", 6.0 * g / cm3, 7, kStateSolid);
+    mat->AddElement(elSi, 10);
+    mat->AddElement(elO, 192);
+    mat->AddElement(elB, 50);
+    mat->AddElement(elF, 93);
+    mat->AddElement(elGd, 88);
+    mat->AddElement(elCe, 1);
+    mat->AddElement(elGe, 5);
+    // Placeholder until measured quenching data are available for this glass.
+    mat->GetIonisation()->SetBirksConstant(0.010 * mm / MeV);
+
+    // const G4int nEntries = 7;
+    // G4double photonEnergy[nEntries] = {
+    //     1.771 * eV,  // 700 nm
+    //     2.066 * eV,  // 600 nm
+    //     2.480 * eV,  // 500 nm
+    //     2.755 * eV,  // 450 nm
+    //     2.952 * eV,  // 420 nm
+    //     3.100 * eV,  // 400 nm
+    //     3.542 * eV   // 350 nm
+    // };
+    // // Parameterized Ce/Gd glass optical properties. Replace with measured
+    // // dispersion and attenuation curves for final performance studies.
+    // G4double rindex[nEntries] = {1.67, 1.70, 1.74, 1.77, 1.79, 1.80, 1.84};
+    // G4double absLength[nEntries] = {
+    //     80. * cm, 80. * cm, 60. * cm, 50. * cm, 50. * cm, 30. * cm, 10. * cm
+    // };
+    // G4double scintSpectrum[nEntries] = {0.00, 0.02, 0.25, 1.00, 0.85, 0.45, 0.05};
+
+    // auto* mpt = new G4MaterialPropertiesTable();
+    // mpt->AddProperty("RINDEX", photonEnergy, rindex, nEntries);
+    // mpt->AddProperty("ABSLENGTH", photonEnergy, absLength, nEntries);
+    // mpt->AddProperty("SCINTILLATIONCOMPONENT1", photonEnergy, scintSpectrum, nEntries);
+    mpt->AddConstProperty("SCINTILLATIONYIELD", 1000. / MeV);
+    mpt->AddConstProperty("RESOLUTIONSCALE", 1.0);
+    // mpt->AddConstProperty("SCINTILLATIONTIMECONSTANT1", 80. * ns);
+    // mpt->AddConstProperty("SCINTILLATIONYIELD1", 1.0);
     mat->SetMaterialPropertiesTable(mpt);
 
     return mat;
@@ -287,6 +508,36 @@ G4Material* MyDetectorConstruction::MakeBrass()
     return mat;
 }
 
+void MyDetectorConstruction::SetScintillatorMaterial(G4String materialName)
+{
+    if (materialName == scintillator_material_name && matScintLayer != nullptr) {
+        return;
+    }
+
+    scintillator_material_name = materialName;
+    if (scintillator_material_name == "Plastic") {
+        matScintLayer = MakeScintillator();
+    } else if (scintillator_material_name == "BGO") {
+        matScintLayer = MakeBGO();
+    } else if (scintillator_material_name == "ZnWO4") {
+        matScintLayer = MakeZnWO4();
+    } else if (scintillator_material_name == "BaF2") {
+        matScintLayer = MakeBaF2();
+    } else if (scintillator_material_name == "DSB_Ce_Glass") {
+        matScintLayer = MakeDSBCeGlass();
+    } else if (scintillator_material_name == "ScintGlass") {
+        matScintLayer = MakeScintGlass();
+    } else {
+        G4Exception("MyDetectorConstruction::SetScintillatorMaterial",
+                    "InvalidScintillatorMaterial", FatalException,
+                    "Scintillator material must be Plastic, BGO, ZnWO4, BaF2, DSB_Ce_Glass, or ScintGlass.");
+    }
+
+    if (logicScintLayer != nullptr) {
+        logicScintLayer->SetMaterial(matScintLayer);
+    }
+}
+
 void MyDetectorConstruction::SetCherenkovMaterial(G4String materialName)
 {
     if (materialName == cherenkov_material_name && matCherenkovLayer != nullptr) {
@@ -352,8 +603,7 @@ void MyDetectorConstruction::DefineMaterials(G4GenericMessenger* fMessenger)
     //matWorld = matVacuum;
     matWorld = air ;
 
-
-    matScintLayer = MakeScintillator();
+    SetScintillatorMaterial(scintillator_material_name);
     SetCherenkovMaterial(cherenkov_material_name);
     SetAbsorberMaterial(absorber_material_name);
     
