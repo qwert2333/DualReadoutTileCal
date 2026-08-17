@@ -376,7 +376,7 @@ G4Material* MyDetectorConstruction::MakeScintGlass()
     // };
     // G4double scintSpectrum[nEntries] = {0.00, 0.02, 0.25, 1.00, 0.85, 0.45, 0.05};
 
-    // auto* mpt = new G4MaterialPropertiesTable();
+    auto* mpt = new G4MaterialPropertiesTable();
     // mpt->AddProperty("RINDEX", photonEnergy, rindex, nEntries);
     // mpt->AddProperty("ABSLENGTH", photonEnergy, absLength, nEntries);
     // mpt->AddProperty("SCINTILLATIONCOMPONENT1", photonEnergy, scintSpectrum, nEntries);
