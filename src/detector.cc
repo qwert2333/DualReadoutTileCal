@@ -1,11 +1,12 @@
 #include "detector.hh"
 #include "construction.hh"
+#include "G4Step.hh"
+#include "G4Track.hh"
+#include "G4ParticleDefinition.hh"
 
 #include <cmath>
 #include <numeric>
 
-// Local parameters.
-bool stopAndKillTracks = false;
 
 
 
@@ -33,61 +34,24 @@ void MySensitiveDetector::Initialize(G4HCofThisEvent *hitsCE){
 }
 
 
-G4bool MySensitiveDetector::ProcessHits(G4Step *aStep, G4TouchableHistory *ROhist)
+G4bool MySensitiveDetector::ProcessHits(G4Step* step, G4TouchableHistory*)
 {
-
-    G4int eventID   = G4RunManager::GetRunManager()->GetCurrentEvent()->GetEventID();
-    G4double edep = aStep->GetTotalEnergyDeposit(); 
-    G4ThreeVector pos = (aStep->GetPreStepPoint()->GetPosition()/mm + aStep->GetPostStepPoint()->GetPosition()/mm ) * 0.5;
-    G4Track *aTrack = aStep->GetTrack(); 
-    G4String particleName = aTrack->GetParticleDefinition()->GetParticleName();
-
-    const    G4VProcess*  theprocess = aTrack->GetCreatorProcess();
-    G4String CreatorprocessName = "None" ;
-    if (theprocess != 0) 
-      CreatorprocessName = theprocess->GetProcessName();
-
-
-    if (stopAndKillTracks == true){
-        aTrack->SetTrackStatus(fStopAndKill);
-        aTrack->SetTrackStatus(fKillTrackAndSecondaries);
+    // Record deposited energy only, excluding optical-photon transport.
+    if (step->GetTrack()->GetParticleDefinition()->GetParticleName() == "opticalphoton") {
+        return false;
     }
+    const G4double edep = step->GetTotalEnergyDeposit();
+    if (edep <= 0.) return false;
 
-    G4int trackID = aTrack->GetTrackID(); 
-    G4int parentID = aTrack->GetParentID();    
-
-    G4TouchableHistory* touchable = (G4TouchableHistory*)(aStep->GetPreStepPoint()->GetTouchable());
-    G4ThreeVector volPos = touchable->GetHistory()->GetTopTransform().Inverse().NetTranslation();
-
-    // std::cout << "---- enter in MySensitiveDetector::ProcessHits  event = " << eventID << " trackID = " << trackID << std::endl;
-    // std::cout << "  Step particle name: " << particleName << ", process name " << CreatorprocessName << std::endl;
-    // std::cout << "  Step position: ("<<pos.x()<<", "<<pos.y()<<", "<<pos.z()<<"), stepE "<<edep<<std::endl;
-    // std::cout << "  Cell volume position: ("<<volPos.x()<<", "<<volPos.y()<<", "<<volPos.z()<<") "<<std::endl;
-
-    G4int cellID = aStep->GetPreStepPoint()->GetTouchableHandle()->GetCopyNumber(0);
-
-    EcalHit* hit = nullptr;
-    if(cellIDCol.find(cellID) != cellIDCol.end()){
-      hit = (*fHitCollection)[cellIDCol[cellID]];
-      hit->addEdep(edep);
+    const G4int cellID = step->GetPreStepPoint()->GetTouchableHandle()->GetCopyNumber(0);
+    auto found = cellIDCol.find(cellID);
+    if (found != cellIDCol.end()) {
+        (*fHitCollection)[found->second]->addEdep(edep);
+    } else {
+        auto* hit = new EcalHit(cellID);
+        hit->setEdep(edep);
+        fHitCollection->insert(hit);
+        cellIDCol.insert(std::make_pair(cellID, fHitIndex++));
     }
-    else{
-      hit = new EcalHit(cellID);
-      hit->setEdep(edep);
-      fHitCollection->insert(hit);
-      cellIDCol.insert(std::make_pair(cellID, fHitIndex));
-      fHitIndex++;
-    }
-
-    if(particleName=="opticalphoton"){
-      if(CreatorprocessName=="Cerenkov") {
-        hit->addNphChren(1);
-      }
-      else {
-        hit->addNphScint(1);
-      }
-    }
-    //std::cout <<"  Hit created. Current hit size: " << fHitCollection->entries() << std::endl;
-    //std::cout << " exit from MySensitiveDetector::ProcessHits " << std::endl;
     return true;
 }

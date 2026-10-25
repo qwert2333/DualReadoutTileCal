@@ -46,15 +46,11 @@ public:
     void SetModuleSize( G4double size ) { voxel_size_x = size; voxel_size_y = size; }
     void SetVoxelSizeX( G4double size ) { voxel_size_x = size; }
     void SetVoxelSizeY( G4double size ) { voxel_size_y = size; }
-    void SetScintLayerThickness( G4double thickness ) { scint_layer_thick = thickness; }
-    void SetCherenkovLayerThickness( G4double thickness ) { cherenkov_layer_thick = thickness; }
-    void SetAbsorberLayerThickness( G4double thickness ) { absorber_layer_thick = thickness; }
     void SetVoxelNumX( G4int num ) { nvoxel_x = num; }
     void SetVoxelNumY( G4int num ) { nvoxel_y = num; }
     void SetZSeg( G4int num ) { nvoxel_z = num; }
-    void SetScintillatorMaterial( G4String materialName );
-    void SetCherenkovMaterial( G4String materialName );
-    void SetAbsorberMaterial( G4String materialName );
+    G4Material* MakePCB();
+    G4Material* MakeASICCables();
 
     G4double GetPitchSize() const { return voxel_size_x; }
     G4int GetFiberNum() const {return nvoxel_x; }
@@ -63,13 +59,18 @@ public:
     G4int GetVoxelNumZ() const { return nvoxel_z; }
     G4double GetVoxelSizeX() const { return voxel_size_x; }
     G4double GetVoxelSizeY() const { return voxel_size_y; }
-    G4double GetVoxelDepth() const { return scint_layer_thick + cherenkov_layer_thick + absorber_layer_thick; }
-    G4double GetScintLayerThickness() const { return scint_layer_thick; }
-    G4double GetCherenkovLayerThickness() const { return cherenkov_layer_thick; }
-    G4double GetAbsorberLayerThickness() const { return absorber_layer_thick; }
-    G4String GetScintillatorMaterialName() const { return scintillator_material_name; }
-    G4String GetCherenkovMaterialName() const { return cherenkov_material_name; }
-    G4String GetAbsorberMaterialName() const { return absorber_material_name; }
+    G4double GetVoxelDepth() const {
+        return 2. * GetCassetteLayerThickness() + GetScintLayerThickness()
+             + GetPCBLayerThickness() + GetASICCablesLayerThickness()
+             + GetAbsorberLayerThickness();
+    }
+    G4double GetCassetteLayerThickness() const { return 2. * mm; }
+    G4double GetScintLayerThickness() const { return 3. * mm; }
+    G4double GetPCBLayerThickness() const { return 2. * mm; }
+    G4double GetASICCablesLayerThickness() const { return 3. * mm; }
+    G4double GetAbsorberLayerThickness() const { return 18 * mm; }
+    G4String GetScintillatorMaterialName() const { return "Plastic"; }
+    G4String GetAbsorberMaterialName() const { return "STAINLESS-STEEL"; }
 
 private:
     //std::string targetMaterial;  // Holds the selected material
@@ -85,12 +86,8 @@ private:
     G4double worldSize;
 
     G4double voxel_size_x, voxel_size_y;
-    G4double scint_layer_thick, cherenkov_layer_thick, absorber_layer_thick;
     G4int nvoxel_x, nvoxel_y, nvoxel_z;
 
-    G4String scintillator_material_name;
-    G4String cherenkov_material_name;
-    G4String absorber_material_name;
 
     G4Box       *solidWorld;
     //G4Tubs    *solidSwYMCPsurface;
@@ -98,8 +95,6 @@ private:
 
     G4LogicalVolume   *logicWorld;
     G4LogicalVolume   *logicScintLayer;
-    G4LogicalVolume   *logicCherenkovLayer;
-    G4LogicalVolume   *logicAbsorberLayer;
 
 
     G4VPhysicalVolume  *physWorld;
@@ -109,8 +104,9 @@ private:
 
     G4Material *ZnWO4 ;
     G4Material *matScintLayer;
-    G4Material *matCherenkovLayer;
-    G4Material *matAbsorberLayer;
+    G4Material *matSteel;
+    G4Material *matPCB;
+    G4Material *matASICCables;
 
     virtual void ConstructSDandField();
 

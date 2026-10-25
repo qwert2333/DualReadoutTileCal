@@ -8,6 +8,7 @@
 #include "G4SystemOfUnits.hh"
 #include "EcalHit.hh"
 #include "G4SDManager.hh"
+#include <map>
 
 class MySensitiveDetector : public G4VSensitiveDetector
 {

@@ -8,16 +8,16 @@
 /event/verbose 0
 /tracking/verbose 0
 
-# Detector construction
+# Fixed sampling unit (30 mm), defined in construction.cc:
+# 2 mm steel cassette + 3 mm Plastic scintillator + 2 mm PCB
+# + 3 mm ASIC/cables (20% Si, 80% Cu by volume)
+# + 2 mm steel cassette + 18 mm steel absorber.
+# Only Plastic scintillator energy deposits are recorded.
+# Configure transverse cell size and segmentation here.
 /detector/ModuleSize 3 cm
-/detector/ScintLayerThickness 5 mm
-/detector/CherenkovLayerThickness 5 mm
-/detector/CherenkovMaterial Quartz
-/detector/AbsorberMaterial Cu
-/detector/AbsorberLayerThickness 5 mm
 /detector/VoxelNumX 60
 /detector/VoxelNumY 60
-/detector/ZSegNum 90
+/detector/ZSegNum 40
 
 /run/initialize
 

@@ -3,212 +3,30 @@
 #include "G4UnitsTable.hh"
 #include "G4RunManager.hh"
 #include "G4UImanager.hh"
-#include <cmath>
+#include <sstream>
 
 MyRunAction::MyRunAction()
 {
-
-    std::cout << " \n " << std::endl;
-    std::cout << " -------  ENTER in MyRunAction::MyRunAction()  " << std::endl;
-    std::cout << " \n " << std::endl;
-
-
-    G4AnalysisManager *man2 = G4AnalysisManager::Instance(); 
-
-
-    // event-wise ntuple
-    man2->CreateNtuple("eventTree", "eventTree");
-    man2->CreateNtupleIColumn("eventID");
-    man2->CreateNtupleSColumn("particle");
-    man2->CreateNtupleDColumn("MCtruth_energy");
-    man2->CreateNtupleDColumn("MCtruth_dir_x");
-    man2->CreateNtupleDColumn("MCtruth_dir_y");
-    man2->CreateNtupleDColumn("MCtruth_dir_z");
-    man2->CreateNtupleDColumn("MCtruth_pos_x");
-    man2->CreateNtupleDColumn("MCtruth_pos_y");
-    man2->CreateNtupleDColumn("MCtruth_pos_z");
-
-    man2->CreateNtupleDColumn("EdepScintLayer");
-    man2->CreateNtupleDColumn("EdepCherenkovLayer");
-    man2->CreateNtupleDColumn("EdepAbsorberLayer");
-    man2->CreateNtupleIColumn("Nph_Cherenkov");
-    man2->CreateNtupleIColumn("Nph_Scintillation");
-    man2->CreateNtupleIColumn("counter_Cerenkov_ScintLayer");
-    man2->CreateNtupleIColumn("counter_Scintillation_ScintLayer");
-    man2->CreateNtupleIColumn("counter_Cerenkov_CherenkovLayer");
-    man2->CreateNtupleIColumn("counter_Scintillation_CherenkovLayer");
-    man2->CreateNtupleDColumn("truthEdepScintTotal");
-    man2->CreateNtupleDColumn("truthEdepScintEM");
-    man2->CreateNtupleDColumn("truthEdepScintNonEM");
-    man2->CreateNtupleDColumn("truthFemScint");
-    man2->CreateNtupleDColumn("truthEdepCherenkovTotal");
-    man2->CreateNtupleDColumn("truthEdepCherenkovEM");
-    man2->CreateNtupleDColumn("truthEdepCherenkovNonEM");
-    man2->CreateNtupleDColumn("truthFemCherenkov");
-    man2->CreateNtupleDColumn("truthEdepAbsorberTotal");
-    man2->CreateNtupleDColumn("truthEdepAbsorberEM");
-    man2->CreateNtupleDColumn("truthEdepAbsorberNonEM");
-    man2->CreateNtupleDColumn("truthFemAbsorber");
-    man2->CreateNtupleDColumn("truthEdepTotal");
-    man2->CreateNtupleDColumn("truthEdepEM");
-    man2->CreateNtupleDColumn("truthEdepNonEM");
-    man2->CreateNtupleDColumn("truthFem");
-    man2->CreateNtupleDColumn("Edep_Layer", Edep_Layer);
-    man2->CreateNtupleIColumn("Nph_Cherenkov_Layer", Nph_Cherenkov_Layer);
-    man2->CreateNtupleIColumn("Nph_Scint_Layer", Nph_Scint_Layer);
-    man2->CreateNtupleIColumn("vecCellID", vecCellID );
-    man2->CreateNtupleDColumn("vecEdep", vecEdep );
-    man2->CreateNtupleIColumn("vecNChren", vecNChren );
-    man2->CreateNtupleIColumn("vecNScint", vecNScint );
-    // man2->CreateNtupleDColumn("stepPosx", stepPosx );
-    // man2->CreateNtupleDColumn("stepPosy", stepPosy );
-    // man2->CreateNtupleDColumn("stepPosz", stepPosz );
-    // man2->CreateNtupleDColumn("stepEn", stepEn );
-
-    man2->FinishNtuple(0);    
-
-/*
-    // step-wise ntuple
-    man2->CreateNtuple("steps","steps") ;
-    man2->CreateNtupleIColumn("eventID");
-    man2->CreateNtupleIColumn("trackID");
-    man2->CreateNtupleSColumn("particleName");
-    man2->CreateNtupleDColumn("kineticEnergy");
-    man2->CreateNtupleSColumn("processName");
-    man2->CreateNtupleSColumn("CreatorprocessName");
-    man2->CreateNtupleDColumn("stepEnergyDeposit");
-    man2->CreateNtupleDColumn("preStepPositionX");
-    man2->CreateNtupleDColumn("preStepPositionY");
-    man2->CreateNtupleDColumn("preStepPositionZ");
-    man2->CreateNtupleDColumn("postStepPositionX");
-    man2->CreateNtupleDColumn("postStepPositionY");
-    man2->CreateNtupleDColumn("postStepPositionZ");
-    man2->CreateNtupleDColumn("deltaEnergy");
-    man2->CreateNtupleDColumn("time");
-    man2->CreateNtupleDColumn("stepLength");
-    man2->CreateNtupleDColumn("trackLength");
-    man2->CreateNtupleDColumn("dEdx");
-    man2->CreateNtupleDColumn("nonIonizingEnergyDeposit");
-    man2->CreateNtupleIColumn("parentID");
-    man2->CreateNtupleIColumn("nSecondaries") ;
-    man2->CreateNtupleDColumn("EnergySecondaries");
-	    man2->CreateNtupleIColumn("counter_Cerenkov_ScintLayer");
-	    man2->CreateNtupleIColumn("counter_Scintillation_ScintLayer");
-	    man2->CreateNtupleIColumn("counter_Cerenkov_CherenkovLayer");
-	    man2->CreateNtupleIColumn("counter_Scintillation_CherenkovLayer");
-    man2->CreateNtupleSColumn("preVol");
-    man2->CreateNtupleSColumn("postVol");
-    man2->CreateNtupleDColumn("xvtx");
-    man2->CreateNtupleDColumn("yvtx");
-    man2->CreateNtupleDColumn("zvtx");
-    man2->CreateNtupleDColumn("ax");
-    man2->CreateNtupleDColumn("ay");
-    man2->CreateNtupleDColumn("az");
-    
-    man2->FinishNtuple(1);
-*/    
-
+    auto* man = G4AnalysisManager::Instance();
+    man->CreateNtuple("eventTree", "Plastic scintillator energy deposits");
+    man->CreateNtupleIColumn("eventID");
+    man->CreateNtupleSColumn("particle");
+    man->CreateNtupleDColumn("MCtruth_energy");
+    man->CreateNtupleDColumn("MCtruth_dir_x");
+    man->CreateNtupleDColumn("MCtruth_dir_y");
+    man->CreateNtupleDColumn("MCtruth_dir_z");
+    man->CreateNtupleDColumn("MCtruth_pos_x");
+    man->CreateNtupleDColumn("MCtruth_pos_y");
+    man->CreateNtupleDColumn("MCtruth_pos_z");
+    man->CreateNtupleDColumn("EdepScintLayer");
+    man->CreateNtupleIColumn("vecCellID", vecCellID);
+    man->CreateNtupleDColumn("vecEdep", vecEdep);
+    man->FinishNtuple(0);
 }
 
-MyRunAction::MyRunAction(MyPrimaryGenerator *PG): fPrimaryGen(PG)
+MyRunAction::MyRunAction(MyPrimaryGenerator* PG) : MyRunAction()
 {
-    std::cout << " \n " << std::endl;
-    std::cout << " -------  ENTER in MyRunAction::MyRunAction()  " << std::endl;
-    std::cout << " -------  Read PrimaryGenerator for MC truth Info.  " << std::endl;
-    std::cout << " \n " << std::endl;
-
-    G4AnalysisManager *man2 = G4AnalysisManager::Instance();
-
-
-    // event-wise ntuple
-    man2->CreateNtuple("eventTree", "eventTree");
-    man2->CreateNtupleIColumn("eventID");
-    man2->CreateNtupleSColumn("particle");
-    man2->CreateNtupleDColumn("MCtruth_energy");
-    man2->CreateNtupleDColumn("MCtruth_dir_x");
-    man2->CreateNtupleDColumn("MCtruth_dir_y");
-    man2->CreateNtupleDColumn("MCtruth_dir_z");
-    man2->CreateNtupleDColumn("MCtruth_pos_x");
-    man2->CreateNtupleDColumn("MCtruth_pos_y");
-    man2->CreateNtupleDColumn("MCtruth_pos_z");
-
-    man2->CreateNtupleDColumn("EdepScintLayer");
-    man2->CreateNtupleDColumn("EdepCherenkovLayer");
-    man2->CreateNtupleDColumn("EdepAbsorberLayer");
-    man2->CreateNtupleIColumn("Nph_Cherenkov");
-    man2->CreateNtupleIColumn("Nph_Scintillation");
-    man2->CreateNtupleIColumn("counter_Cerenkov_ScintLayer");
-    man2->CreateNtupleIColumn("counter_Scintillation_ScintLayer");
-    man2->CreateNtupleIColumn("counter_Cerenkov_CherenkovLayer");
-    man2->CreateNtupleIColumn("counter_Scintillation_CherenkovLayer");
-    man2->CreateNtupleDColumn("truthEdepScintTotal");
-    man2->CreateNtupleDColumn("truthEdepScintEM");
-    man2->CreateNtupleDColumn("truthEdepScintNonEM");
-    man2->CreateNtupleDColumn("truthFemScint");
-    man2->CreateNtupleDColumn("truthEdepCherenkovTotal");
-    man2->CreateNtupleDColumn("truthEdepCherenkovEM");
-    man2->CreateNtupleDColumn("truthEdepCherenkovNonEM");
-    man2->CreateNtupleDColumn("truthFemCherenkov");
-    man2->CreateNtupleDColumn("truthEdepAbsorberTotal");
-    man2->CreateNtupleDColumn("truthEdepAbsorberEM");
-    man2->CreateNtupleDColumn("truthEdepAbsorberNonEM");
-    man2->CreateNtupleDColumn("truthFemAbsorber");
-    man2->CreateNtupleDColumn("truthEdepTotal");
-    man2->CreateNtupleDColumn("truthEdepEM");
-    man2->CreateNtupleDColumn("truthEdepNonEM");
-    man2->CreateNtupleDColumn("truthFem");
-    man2->CreateNtupleDColumn("Edep_Layer", Edep_Layer);
-    man2->CreateNtupleIColumn("Nph_Cherenkov_Layer", Nph_Cherenkov_Layer);
-    man2->CreateNtupleIColumn("Nph_Scint_Layer", Nph_Scint_Layer);
-    man2->CreateNtupleIColumn("vecCellID", vecCellID );
-    man2->CreateNtupleDColumn("vecEdep", vecEdep );
-    man2->CreateNtupleIColumn("vecNChren", vecNChren );
-    man2->CreateNtupleIColumn("vecNScint", vecNScint );
-    // man2->CreateNtupleDColumn("stepPosx", stepPosx );
-    // man2->CreateNtupleDColumn("stepPosy", stepPosy );
-    // man2->CreateNtupleDColumn("stepPosz", stepPosz );
-    // man2->CreateNtupleDColumn("stepEn", stepEn );
-
-    man2->FinishNtuple(0);
-
-    man2->CreateNtuple("steps","steps") ;
-    man2->CreateNtupleIColumn("eventID");
-    man2->CreateNtupleIColumn("trackID");
-    man2->CreateNtupleSColumn("particleName");
-    man2->CreateNtupleDColumn("kineticEnergy");
-    man2->CreateNtupleSColumn("processName");
-    man2->CreateNtupleSColumn("CreatorprocessName");
-    man2->CreateNtupleDColumn("stepEnergyDeposit");
-    man2->CreateNtupleDColumn("preStepPositionX");
-    man2->CreateNtupleDColumn("preStepPositionY");
-    man2->CreateNtupleDColumn("preStepPositionZ");
-    man2->CreateNtupleDColumn("postStepPositionX");
-    man2->CreateNtupleDColumn("postStepPositionY");
-    man2->CreateNtupleDColumn("postStepPositionZ");
-    man2->CreateNtupleDColumn("deltaEnergy");
-    man2->CreateNtupleDColumn("time");
-    man2->CreateNtupleDColumn("stepLength");
-    man2->CreateNtupleDColumn("trackLength");
-    man2->CreateNtupleDColumn("dEdx");
-    man2->CreateNtupleDColumn("nonIonizingEnergyDeposit");
-    man2->CreateNtupleIColumn("parentID");
-    man2->CreateNtupleIColumn("nSecondaries") ;
-    man2->CreateNtupleDColumn("EnergySecondaries");
-	    man2->CreateNtupleIColumn("counter_Cerenkov_ScintLayer");
-	    man2->CreateNtupleIColumn("counter_Scintillation_ScintLayer");
-	    man2->CreateNtupleIColumn("counter_Cerenkov_CherenkovLayer");
-	    man2->CreateNtupleIColumn("counter_Scintillation_CherenkovLayer");
-    man2->CreateNtupleSColumn("preVol");
-    man2->CreateNtupleSColumn("postVol");
-    man2->CreateNtupleDColumn("xvtx");
-    man2->CreateNtupleDColumn("yvtx");
-    man2->CreateNtupleDColumn("zvtx");
-    man2->CreateNtupleDColumn("ax");
-    man2->CreateNtupleDColumn("ay");
-    man2->CreateNtupleDColumn("az");
-
-    man2->FinishNtuple(1);
-
+    fPrimaryGen = PG;
 }
 
 MyRunAction::~MyRunAction(){ fPrimaryGen = nullptr; }
@@ -241,11 +59,8 @@ void MyRunAction::BeginOfRunAction(const G4Run* run)
     OutFileName += "_Voxel" + std::to_string((int)(det->GetVoxelSizeX()/mm)) + "x"
                 + std::to_string((int)(det->GetVoxelSizeY()/mm)) + "mm";
     OutFileName += "_Scint" + det->GetScintillatorMaterialName();
-    OutFileName += "_" + det->GetCherenkovMaterialName();
     OutFileName += "_Abs" + det->GetAbsorberMaterialName();
-    OutFileName += "_" + std::to_string((int)std::lround(det->GetScintLayerThickness()/mm)) + "-"
-                + std::to_string((int)std::lround(det->GetCherenkovLayerThickness()/mm)) + "-"
-                + std::to_string((int)std::lround(det->GetAbsorberLayerThickness()/mm)) + "mm";
+    OutFileName += "_Cassette2-Scint3-PCB2-ASICCuSi3-Cassette2-Abs18mm";
     OutFileName += "_N" + std::to_string(det->GetVoxelNumX()) + "x"
                 + std::to_string(det->GetVoxelNumY()) + "x"
                 + std::to_string(det->GetVoxelNumZ());
@@ -293,32 +108,6 @@ void MyRunAction::EndOfRunAction(const G4Run* run)
 
 void MyRunAction::ResetEventData()
 {
-  eventID = 0;
-  particle = "";
-  MCtruth_energy = 0;
-  MCtruth_dir_x = 0;
-  MCtruth_dir_y = 0;
-  MCtruth_dir_z = 0;
-  MCtruth_pos_x = 0;
-  MCtruth_pos_y = 0;
-  MCtruth_pos_z = 0;
-
-  EdepScintLayer = 0.;
-  EdepCherenkovLayer = 0.;
-  EdepAbsorberLayer = 0.;
-  Nph_Cherenkov = 0;
-  Nph_Scint = 0;
-
-  Edep_Layer.clear();
-  Nph_Cherenkov_Layer.clear();
-  Nph_Scint_Layer.clear();
-  vecCellID.clear();
-  vecEdep.clear();
-  vecNChren.clear();
-  vecNScint.clear();
-  stepPosx.clear();
-  stepPosy.clear();
-  stepPosz.clear();
-  stepEn.clear();
-
+    vecCellID.clear();
+    vecEdep.clear();
 }
